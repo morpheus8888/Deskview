@@ -1159,6 +1159,14 @@ development/thinksmart-view-debian/kernel/config-7.1.3-msm8953
 docs/funzioni.md
 docs/images/calendari.png
 docs/images/dnd.png
+docs/images/en/altro.png
+docs/images/en/cards.png
+docs/images/en/control.png
+docs/images/en/ha-done.png
+docs/images/en/motion.png
+docs/images/en/music.png
+docs/images/en/settings.png
+docs/images/en/timers.png
 docs/images/frigate.png
 docs/images/home.png
 docs/images/installer.png
