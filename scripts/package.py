@@ -22,7 +22,8 @@ def main():
     args = parser.parse_args()
     if args.offline:
         verify_payload()
-    name = f'thinksmart-installer-{__version__}-' + ('locale-completo' if args.offline else 'sorgenti')
+    name = (f'thinksmart-installer-{__version__}-locale-completo' if args.offline
+            else f'deskview-{__version__}-source')
     out = ROOT / 'dist'
     out.mkdir(exist_ok=True)
     target = out / (name + ('.tar.xz' if args.compression == 'xz' else '.tar.gz'))
