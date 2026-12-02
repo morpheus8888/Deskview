@@ -26,6 +26,12 @@ In Home Assistant, open **Settings → Devices & services** and add the ESPHome 
 
 Names and entity IDs in Home Assistant depend on the installation and any user renames. Use the device’s entity list when creating automations. The physical microphone switch and camera shutter remain authoritative. [Entity definitions](../development/bt-proxy-lux-src/bt_proxy/entities.py) · [Local camera, motion and privacy](../development/alfred-vertical-src/web/home-companion-motion/README.md)
 
+### Room presence with Bermuda
+
+First add the Lenovo’s discovered ESPHome device in Home Assistant and check that its Bluetooth scanner receives advertisements. Assign the receiver to its physical area. If you also use Bermuda, select the phones or beacons to track in Bermuda’s configuration. With receivers in different rooms, Bermuda uses their observations to estimate a device’s area and distance. A moving person detected by the onboard camera is a separate signal and does not require a beacon.
+
+Passive scanning on the Lenovo and its link to Home Assistant were observed. The regression test also covers Android iBeacon advertisements that omit the Flags field. Room-to-room location accuracy has not been measured for the release. [iBeacon regression](../development/bt-proxy-lux-src/tests/test_passive_ibeacon.py) · [Bermuda setup and area sensors](https://github.com/agittins/bermuda)
+
 ## Voice, calendars and household tools
 
 Tap **Talk** or use the bundled character’s wake phrase, **Okay Alfred**. A local grammar handles time, timers, alarms, navigation and volume. **More → Voice commands** shows phrases for the active language. The Wyoming satellite sends open-ended requests to Home Assistant Assist. Lock, alarm and door actions are blocked by the voice tool policy. Cover and valve actions require confirmation. [Voice command guide](../development/alfred-vertical-src/docs/voice-commands.md)
@@ -45,6 +51,14 @@ In 0.2.1, three optional household resources require private service configurati
 | Weather | Set <code>[weather].entity</code> to an accessible weather entity in <code>/etc/home-companion/home-companion.toml</code>. With no data, the weather card stays hidden. |
 | Shopping list | Set <code>[lists].shopping</code> to your authorized to-do entity in both the body configuration and <code>/etc/home-companion/brain.toml</code>. |
 | Quiet hours | Set <code>[do_not_disturb].source_entity</code> to your binary sensor and choose a separate report entity. Leave both empty for manual control. |
+
+### Agent tools and morning briefing
+
+After the QR link, the Home Assistant setup check can register the Wyoming satellite and the MCP connection. With a compatible conversation agent, the display can attach the tools and create a pipeline using the speech recognition and voice selected on the server. Review the individual checks after changing your agent or pipeline. An administrator account is required to create entries. [Setup and repair behaviour](../development/alfred-vertical-src/crates/home-companion/src/ha/setup.rs)
+
+The agent can recall saved facts, schedule and cancel reminders, start timers and alarms, and operate permitted household entities. Its control tools apply the configured access and confirmation rules. List tools become available when the administrator selects a to-do entity. The server’s optional AI Task handles work such as conversation summaries. [Tool registration and permissions](../development/alfred-vertical-src/crates/brain/src/agent.rs)
+
+To enable a morning summary on the display, set `[briefing].at` in `/etc/home-companion/brain.toml` to a local time such as `"07:30"` and restart `home-companion-brain`. Add your own weather entity or calendars to the briefing configuration if wanted. The scheduled job uses due reminders and the configured resources, posts a card and makes the latest summary available to the agent. A blank time leaves scheduling off. [Configuration template](../development/alfred-vertical-src/packaging/brain.toml.in)
 
 ## Podcasts and video
 
