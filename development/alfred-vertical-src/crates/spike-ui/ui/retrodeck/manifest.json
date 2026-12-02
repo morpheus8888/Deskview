@@ -1,0 +1,217 @@
+{
+  "upstream": "https://github.com/maxhayim/RetroDeck",
+  "revision": "d53c9108a43341c87c5919e2ef6abbf016750034",
+  "skins": [
+    {
+      "id": "chrome65",
+      "name": "Chrome 1965",
+      "era": "1960s",
+      "upstream_art": "skins/chrome65"
+    },
+    {
+      "id": "chrome65m",
+      "name": "Chrome 1965 Modern",
+      "era": "1960s",
+      "upstream_art": "skins/chrome65m"
+    },
+    {
+      "id": "b110factory71",
+      "name": "B110 Factory 1971",
+      "era": "1970s",
+      "upstream_art": "skins/b110factory71"
+    },
+    {
+      "id": "b110factory71m",
+      "name": "B110 Factory 1971 Modern",
+      "era": "1970s",
+      "upstream_art": "skins/b110factory71m"
+    },
+    {
+      "id": "amber21",
+      "name": "Amber Glow 1982",
+      "era": "1980s",
+      "upstream_art": "skins/amber21"
+    },
+    {
+      "id": "heritage23",
+      "name": "Heritage 1983",
+      "era": "1980s",
+      "upstream_art": "skins/heritage23"
+    },
+    {
+      "id": "hifi84",
+      "name": "Hi-Fi 1984",
+      "era": "1980s",
+      "upstream_art": "skins/hifi84"
+    },
+    {
+      "id": "classic85",
+      "name": "Classic 1985",
+      "era": "1980s",
+      "upstream_art": "skins/classic85"
+    },
+    {
+      "id": "dab22",
+      "name": "Split Tone 1986",
+      "era": "1980s",
+      "upstream_art": "skins/dab22"
+    },
+    {
+      "id": "tape87",
+      "name": "Tape Deck 1987",
+      "era": "1980s",
+      "upstream_art": "skins/tape87"
+    },
+    {
+      "id": "cd20",
+      "name": "Matte CD 1988",
+      "era": "1980s",
+      "upstream_art": "skins/cd20"
+    },
+    {
+      "id": "digital96",
+      "name": "Digital 1996",
+      "era": "1990s",
+      "upstream_art": "skins/digital96"
+    },
+    {
+      "id": "detach98",
+      "name": "Detachable 1998",
+      "era": "1990s",
+      "upstream_art": "skins/detach98"
+    },
+    {
+      "id": "bt16",
+      "name": "Bluetooth 2016",
+      "era": "2010s",
+      "upstream_art": "skins/bt16"
+    },
+    {
+      "id": "red19",
+      "name": "Red Line 2019",
+      "era": "2010s",
+      "upstream_art": "skins/red19"
+    },
+    {
+      "id": "eqstack89",
+      "name": "EQ Stack 1989",
+      "era": "1980s",
+      "upstream_art": "skins/eqstack89"
+    },
+    {
+      "id": "z32factory90",
+      "name": "Z32 Factory 1990",
+      "era": "1990s",
+      "upstream_art": "skins/z32factory90"
+    },
+    {
+      "id": "level91",
+      "name": "Level Meter 1991",
+      "era": "1990s",
+      "upstream_art": "skins/level91"
+    },
+    {
+      "id": "trio93",
+      "name": "Trio Stack 1993",
+      "era": "1990s",
+      "upstream_art": "skins/trio93"
+    },
+    {
+      "id": "a80factory94",
+      "name": "A80 Factory 1994",
+      "era": "1990s",
+      "upstream_art": "skins/a80factory94"
+    },
+    {
+      "id": "spectrum97",
+      "name": "Spectrum 1997",
+      "era": "1990s",
+      "upstream_art": "skins/spectrum97"
+    },
+    {
+      "id": "r34factory99",
+      "name": "R34 Factory 1999",
+      "era": "1990s",
+      "upstream_art": "skins/r34factory99"
+    },
+    {
+      "id": "multi2000",
+      "name": "Multi Control 2000",
+      "era": "2000s",
+      "upstream_art": "skins/multi2000"
+    },
+    {
+      "id": "twin01",
+      "name": "Twin Dial 2001",
+      "era": "2000s",
+      "upstream_art": "skins/twin01"
+    },
+    {
+      "id": "rainbow02",
+      "name": "Rainbow 2002",
+      "era": "2000s",
+      "upstream_art": "skins/rainbow02"
+    },
+    {
+      "id": "matrix04",
+      "name": "Blue Matrix 2004",
+      "era": "2000s",
+      "upstream_art": "skins/matrix04"
+    },
+    {
+      "id": "n70factory05",
+      "name": "N70 Factory 2005",
+      "era": "2000s",
+      "upstream_art": "skins/n70factory05"
+    },
+    {
+      "id": "e150factory08",
+      "name": "E150 Factory 2008",
+      "era": "2000s",
+      "upstream_art": "skins/e150factory08"
+    },
+    {
+      "id": "s35factory08",
+      "name": "S35 Factory 2008",
+      "era": "2000s",
+      "upstream_art": "skins/s35factory08"
+    },
+    {
+      "id": "resfactory08",
+      "name": "RES Factory 2008",
+      "era": "2000s",
+      "upstream_art": "skins/resfactory08"
+    },
+    {
+      "id": "xp90factory09",
+      "name": "XP90 Factory 2009",
+      "era": "2000s",
+      "upstream_art": "skins/xp90factory09"
+    },
+    {
+      "id": "n70factory11",
+      "name": "N70 Factory 2011",
+      "era": "2010s",
+      "upstream_art": "skins/n70factory11"
+    },
+    {
+      "id": "n70factory12",
+      "name": "N70 Factory 2012",
+      "era": "2010s",
+      "upstream_art": "skins/n70factory12"
+    },
+    {
+      "id": "cp13",
+      "name": "CP 2013",
+      "era": "2010s",
+      "upstream_art": "skins/cp13"
+    },
+    {
+      "id": "modern",
+      "name": "Modern Glass",
+      "era": "2020s",
+      "upstream_art": "skins/modern"
+    }
+  ],
+  "adaptation": "Original rendered pixels cropped/resized and recomposed for a 672x704 portrait radio panel; day/night/pressed states retained."
+}

@@ -1,0 +1,26 @@
+name: Installer checks
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  offline-checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Offline tests, no USB access
+        run: python3 -B -m unittest discover -s tests -v
+      - name: Python syntax
+        run: python3 -m compileall -q install.py thinksmart scripts tests
+      - name: Shell syntax
+        run: |
+          sh -n avvia.sh
+          bash -n scripts/customize.sh
+      - name: ShellCheck
+        run: shellcheck -S warning avvia.sh scripts/customize.sh
+      - name: Package the public source only
+        run: python3 scripts/package.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-source
+          path: dist/*sorgenti.tar.*

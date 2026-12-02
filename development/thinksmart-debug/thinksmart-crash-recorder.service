@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Andrea Mattera
+[Unit]
+Description=ThinkSmart persistent kernel and resource trace
+After=local-fs.target
+
+[Service]
+ExecStart=/usr/bin/python3 /usr/local/libexec/thinksmart-crash-recorder.py --directory /var/lib/thinksmart-crash-recorder
+StateDirectory=thinksmart-crash-recorder
+StateDirectoryMode=0700
+UMask=0077
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+
+[Install]
+WantedBy=multi-user.target

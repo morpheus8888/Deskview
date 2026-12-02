@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Andrea Mattera
+[Unit]
+Description=Home Companion bounded Wi-Fi request
+[Service]
+ExecStart=/usr/bin/python3 /opt/home-companion/wifi.py
+StandardInput=socket
+StandardOutput=socket
+StandardError=null
+RuntimeMaxSec=80
+TimeoutStopSec=2
+KillMode=control-group
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_UNIX

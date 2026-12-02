@@ -1,0 +1,782 @@
+"""ESPHome Native API server for the Bluetooth Proxy."""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import time
+from typing import Any
+
+from . import EMULATED_ESPHOME_VERSION, proto
+from .ambient import read_lux
+from .motion import read_motion
+from . import entities
+from .ble_manager import BLEManager
+
+logger = logging.getLogger(__name__)
+
+# How often to flush batched advertisements (seconds)
+ADV_BATCH_INTERVAL = 0.1
+
+
+class APIConnection:
+    """A single client connection to the ESPHome Native API."""
+
+    def __init__(
+        self,
+        reader: asyncio.StreamReader,
+        writer: asyncio.StreamWriter,
+        server: APIServer,
+    ):
+        self.reader = reader
+        self.writer = writer
+        self.server = server
+        self._subscribed_states = False
+        self._subscribed_ble = False
+        self._subscribed_connections_free = False
+        self._adv_batch: list[tuple[int, int, int, bytes]] = []
+        self._adv_flush_task: asyncio.Task[None] | None = None
+        self._camera_task = None
+        self._last_entity_states = {}
+        self._closed = False
+        self._peer = writer.get_extra_info("peername", ("unknown", 0))
+
+    async def run(self) -> None:
+        """Main loop: read and dispatch messages from the client."""
+        logger.info("Client connected from %s", self._peer)
+        try:
+            # Peek at first byte to detect Noise vs plaintext
+            first = await self.reader.readexactly(1)
+            if first[0] == 0x01:
+                # Noise protocol - client expects encryption
+                # Read the rest of the Noise hello to log it, then reject
+                logger.warning(
+                    "Client %s sent Noise protocol (0x01), not plaintext",
+                    self._peer,
+                )
+                return
+            elif first[0] != 0x00:
+                logger.warning(
+                    "Client %s sent unknown preamble 0x%02x",
+                    self._peer,
+                    first[0],
+                )
+                return
+            # Put the preamble byte back by handling the first message inline
+            data_length = await self._read_varint()
+            msg_type = await self._read_varint()
+            if data_length > 0:
+                data = await self.reader.readexactly(data_length)
+            else:
+                data = b""
+            logger.debug(
+                "First message: type=%d len=%d data=%s",
+                msg_type,
+                data_length,
+                data.hex() if data else "(empty)",
+            )
+            await self._handle_message(msg_type, data)
+
+            while not self._closed:
+                msg_type, data = await self._read_message()
+                await self._handle_message(msg_type, data)
+        except (asyncio.IncompleteReadError, ConnectionResetError, OSError):
+            logger.info("Client %s disconnected", self._peer)
+        except Exception:
+            logger.exception("Error handling client %s", self._peer)
+        finally:
+            await self._cleanup()
+
+    async def _read_message(self) -> tuple[int, bytes]:
+        """Read one framed message from the wire.
+
+        Wire format: 0x00 + varint(data_length) + varint(msg_type) + data
+        """
+        preamble = await self.reader.readexactly(1)
+        if preamble[0] != 0x00:
+            raise ValueError(f"Invalid preamble: 0x{preamble[0]:02x}")
+
+        data_length = await self._read_varint()
+        msg_type = await self._read_varint()
+
+        if data_length > 0:
+            data = await self.reader.readexactly(data_length)
+        else:
+            data = b""
+
+        return msg_type, data
+
+    async def _read_varint(self) -> int:
+        """Read a varint from the stream."""
+        result = 0
+        shift = 0
+        while True:
+            byte_data = await self.reader.readexactly(1)
+            byte = byte_data[0]
+            result |= (byte & 0x7F) << shift
+            if (byte & 0x80) == 0:
+                return result
+            shift += 7
+            if shift >= 64:
+                raise ValueError("Varint too long")
+
+    def _send_message(self, msg_type: int, data: bytes) -> None:
+        """Send a framed message to the client."""
+        if self._closed:
+            return
+        frame = proto.frame_message(msg_type, data)
+        self.writer.write(frame)
+
+    async def _handle_message(self, msg_type: int, data: bytes) -> None:
+        """Dispatch a received message to the appropriate handler."""
+        handler = _MESSAGE_HANDLERS.get(msg_type)
+        if handler:
+            await handler(self, data)
+        else:
+            logger.debug("Unhandled message type %d", msg_type)
+
+    # ------------------------------------------------------------------
+    # Protocol handlers
+    # ------------------------------------------------------------------
+
+    async def _handle_hello(self, data: bytes) -> None:
+        fields = proto.decode_fields(data)
+        client_info = proto.get_field_string(fields, 1, "")
+        logger.info("Hello from client: %s", client_info)
+
+        resp = proto.encode_hello_response(
+            api_version_major=1,
+            api_version_minor=10,
+            server_info=f"bt-proxy {self.server.name}",
+            name=self.server.name,
+        )
+        self._send_message(proto.MSG_HELLO_RESPONSE, resp)
+
+    async def _handle_device_info(self, _data: bytes) -> None:
+        feature_flags = (
+            proto.FEATURE_PASSIVE_SCAN
+            | proto.FEATURE_ACTIVE_CONNECTIONS
+            | proto.FEATURE_REMOTE_CACHING
+            | proto.FEATURE_RAW_ADVERTISEMENTS
+            | proto.FEATURE_STATE_AND_MODE
+        )
+
+        resp = proto.encode_device_info_response(
+            name=self.server.name,
+            mac_address=self.server.mac_address,
+            esphome_version=EMULATED_ESPHOME_VERSION,
+            model="Lenovo ThinkSmart View",
+            manufacturer="Lenovo",
+            friendly_name=self.server.friendly_name,
+            bluetooth_proxy_feature_flags=feature_flags,
+            bluetooth_mac_address=self.server.bt_mac_address,
+        )
+        self._send_message(proto.MSG_DEVICE_INFO_RESPONSE, resp)
+
+    async def _handle_list_entities(self, _data: bytes) -> None:
+        self._send_message(proto.MSG_LIST_ENTITIES_SENSOR_RESPONSE, proto.encode_ambient_sensor_info())
+        self._send_message(proto.MSG_LIST_ENTITIES_BINARY_SENSOR_RESPONSE, proto.encode_motion_sensor_info())
+        for entity in entities.ENTITIES:
+            self._send_message(*entities.info(entity))
+        self._send_message(43, proto.encode_field_string(1, "alfred_camera")
+            + proto.encode_field_fixed32(2, entities.CAMERA_KEY)
+            + proto.encode_field_string(3, "Fotocamera Lenovo")
+            + proto.encode_field_string(6, "mdi:camera"))
+        self._send_message(proto.MSG_LIST_ENTITIES_DONE_RESPONSE, b"")
+
+    async def _handle_subscribe_states(self, _data: bytes) -> None:
+        self._subscribed_states = True
+        self.push_ambient(self.server.ambient_lux)
+        self.push_motion(self.server.motion_state)
+        self.push_entities(self.server.bridge.state)
+
+    def push_entities(self, values):
+        if not self._subscribed_states:
+            return
+        for entity in entities.ENTITIES:
+            if entity.kind == "button":
+                continue
+            packet = entities.state(entity, values.get(entity.field))
+            if self._last_entity_states.get(entity.key) != packet:
+                self._send_message(*packet)
+                self._last_entity_states[entity.key] = packet
+
+    async def _handle_entity_command(self, data, msg_type):
+        try:
+            await self.server.bridge.command(msg_type, data)
+        except (ValueError, TypeError, KeyError):
+            logger.warning("Rejected invalid native entity command")
+
+    async def _handle_switch(self, data):
+        await self._handle_entity_command(data, 33)
+
+    async def _handle_number(self, data):
+        await self._handle_entity_command(data, 51)
+
+    async def _handle_button(self, data):
+        await self._handle_entity_command(data, 62)
+
+    async def _handle_camera(self, data):
+        fields = proto.decode_fields(data)
+        if not (proto.get_field_bool(fields, 1) or proto.get_field_bool(fields, 2)):
+            return
+        # HA renews its stream request for each image. Coalesce duplicate requests.
+        if self._camera_task is None or self._camera_task.done():
+            self._camera_task = asyncio.create_task(self._send_camera())
+
+    async def _send_camera(self):
+        try:
+            data = await self.server.bridge.image()
+            for offset in range(0, len(data), 16384):
+                if self._closed:
+                    return
+                chunk = data[offset:offset + 16384]
+                packet = (proto.encode_field_fixed32(1, entities.CAMERA_KEY)
+                    + proto.encode_field_bytes(2, chunk)
+                    + proto.encode_field_bool(3, offset + len(chunk) >= len(data)))
+                self._send_message(44, packet)
+                await asyncio.wait_for(self.writer.drain(), timeout=3)
+        except (OSError, asyncio.TimeoutError):
+            logger.warning("Camera client disconnected or too slow")
+
+    def push_ambient(self, lux: float | None) -> None:
+        if self._subscribed_states:
+            self._send_message(proto.MSG_SENSOR_STATE_RESPONSE, proto.encode_ambient_sensor_state(lux))
+
+    def push_motion(self, value: bool | None) -> None:
+        if self._subscribed_states:
+            self._send_message(proto.MSG_BINARY_SENSOR_STATE_RESPONSE, proto.encode_motion_sensor_state(value))
+
+    async def _handle_connect(self, data: bytes) -> None:
+        # ConnectResponse: field 1 = invalid_password (bool)
+        # No password required, so invalid_password = false
+        resp = proto.encode_field_bool(1, False)
+        self._send_message(proto.MSG_CONNECT_RESPONSE, resp)
+
+    async def _handle_ping(self, _data: bytes) -> None:
+        self._send_message(proto.MSG_PING_RESPONSE, b"")
+
+    async def _handle_disconnect(self, _data: bytes) -> None:
+        self._send_message(proto.MSG_DISCONNECT_RESPONSE, b"")
+        self._closed = True
+
+    async def _handle_subscribe_ble_advertisements(self, data: bytes) -> None:
+        self._subscribed_ble = True
+        # Start the advertisement batch flusher
+        if self._adv_flush_task is None:
+            self._adv_flush_task = asyncio.create_task(self._adv_flush_loop())
+
+        # Send current scanner state
+        ble = self.server.ble_manager
+        current_mode, configured_mode = self._scanner_mode_fields()
+        state = (
+            proto.SCANNER_STATE_RUNNING
+            if ble._scanning
+            else proto.SCANNER_STATE_IDLE
+        )
+        resp = proto.encode_ble_scanner_state_response(
+            state, current_mode, configured_mode
+        )
+        self._send_message(proto.MSG_BLE_SCANNER_STATE_RESPONSE, resp)
+
+    async def _handle_unsubscribe_ble_advertisements(
+        self, _data: bytes
+    ) -> None:
+        self._subscribed_ble = False
+        if self._adv_flush_task:
+            self._adv_flush_task.cancel()
+            self._adv_flush_task = None
+
+    async def _handle_subscribe_connections_free(self, _data: bytes) -> None:
+        self._subscribed_connections_free = True
+        self._send_connections_free()
+
+    async def _handle_ble_device_request(self, data: bytes) -> None:
+        fields = proto.decode_fields(data)
+        address = proto.get_field_varint(fields, 1)
+        request_type = proto.get_field_varint(fields, 2)
+
+        ble = self.server.ble_manager
+
+        if request_type in (
+            proto.BLE_REQUEST_CONNECT_V3_WITH_CACHE,
+            proto.BLE_REQUEST_CONNECT_V3_WITHOUT_CACHE,
+        ):
+            success, mtu, error = await ble.connect_device(address)
+            resp = proto.encode_ble_device_connection_response(
+                address, success, mtu, error
+            )
+            self._send_message(proto.MSG_BLE_DEVICE_CONNECTION_RESPONSE, resp)
+            if self._subscribed_connections_free:
+                self._send_connections_free()
+
+        elif request_type == proto.BLE_REQUEST_DISCONNECT:
+            await ble.disconnect_device(address)
+            resp = proto.encode_ble_device_connection_response(
+                address, False, 0, 0
+            )
+            self._send_message(proto.MSG_BLE_DEVICE_CONNECTION_RESPONSE, resp)
+            if self._subscribed_connections_free:
+                self._send_connections_free()
+
+        elif request_type == proto.BLE_REQUEST_PAIR:
+            # Pairing not directly supported through bleak
+            resp = proto.encode_ble_device_pairing_response(
+                address, False, -1
+            )
+            self._send_message(proto.MSG_BLE_DEVICE_PAIRING_RESPONSE, resp)
+
+        elif request_type == proto.BLE_REQUEST_UNPAIR:
+            resp = proto.encode_ble_device_unpairing_response(
+                address, False, -1
+            )
+            self._send_message(proto.MSG_BLE_DEVICE_UNPAIRING_RESPONSE, resp)
+
+        elif request_type == proto.BLE_REQUEST_CLEAR_CACHE:
+            resp = proto.encode_ble_device_clear_cache_response(
+                address, True, 0
+            )
+            self._send_message(
+                proto.MSG_BLE_DEVICE_CLEAR_CACHE_RESPONSE, resp
+            )
+
+    async def _handle_gatt_get_services(self, data: bytes) -> None:
+        fields = proto.decode_fields(data)
+        address = proto.get_field_varint(fields, 1)
+
+        ble = self.server.ble_manager
+        conn = ble.get_connection(address)
+        if not conn:
+            resp = proto.encode_ble_gatt_error_response(address, 0, -1)
+            self._send_message(proto.MSG_BLE_GATT_ERROR_RESPONSE, resp)
+            return
+
+        try:
+            services = await conn.get_services()
+            resp = proto.encode_ble_gatt_services_response(address, services)
+            self._send_message(
+                proto.MSG_BLE_GATT_GET_SERVICES_RESPONSE, resp
+            )
+            done_resp = proto.encode_ble_gatt_services_done_response(address)
+            self._send_message(
+                proto.MSG_BLE_GATT_GET_SERVICES_DONE_RESPONSE, done_resp
+            )
+        except Exception as e:
+            logger.error("Error getting services for %016X: %s", address, e)
+            resp = proto.encode_ble_gatt_error_response(address, 0, -1)
+            self._send_message(proto.MSG_BLE_GATT_ERROR_RESPONSE, resp)
+
+    async def _handle_gatt_read(self, data: bytes) -> None:
+        fields = proto.decode_fields(data)
+        address = proto.get_field_varint(fields, 1)
+        handle = proto.get_field_varint(fields, 2)
+
+        conn = self.server.ble_manager.get_connection(address)
+        if not conn:
+            resp = proto.encode_ble_gatt_error_response(address, handle, -1)
+            self._send_message(proto.MSG_BLE_GATT_ERROR_RESPONSE, resp)
+            return
+
+        try:
+            value = await conn.read_characteristic(handle)
+            resp = proto.encode_ble_gatt_read_response(address, handle, value)
+            self._send_message(proto.MSG_BLE_GATT_READ_RESPONSE, resp)
+        except Exception as e:
+            logger.error("GATT read error: %s", e)
+            resp = proto.encode_ble_gatt_error_response(address, handle, -1)
+            self._send_message(proto.MSG_BLE_GATT_ERROR_RESPONSE, resp)
+
+    async def _handle_gatt_write(self, data: bytes) -> None:
+        fields = proto.decode_fields(data)
+        address = proto.get_field_varint(fields, 1)
+        handle = proto.get_field_varint(fields, 2)
+        response = proto.get_field_bool(fields, 3)
+        write_data = proto.get_field_bytes(fields, 4)
+
+        conn = self.server.ble_manager.get_connection(address)
+        if not conn:
+            resp = proto.encode_ble_gatt_error_response(address, handle, -1)
+            self._send_message(proto.MSG_BLE_GATT_ERROR_RESPONSE, resp)
+            return
+
+        try:
+            await conn.write_characteristic(handle, write_data, response)
+            resp = proto.encode_ble_gatt_write_response(address, handle)
+            self._send_message(proto.MSG_BLE_GATT_WRITE_RESPONSE, resp)
+        except Exception as e:
+            logger.error("GATT write error: %s", e)
+            resp = proto.encode_ble_gatt_error_response(address, handle, -1)
+            self._send_message(proto.MSG_BLE_GATT_ERROR_RESPONSE, resp)
+
+    async def _handle_gatt_read_descriptor(self, data: bytes) -> None:
+        fields = proto.decode_fields(data)
+        address = proto.get_field_varint(fields, 1)
+        handle = proto.get_field_varint(fields, 2)
+
+        conn = self.server.ble_manager.get_connection(address)
+        if not conn:
+            resp = proto.encode_ble_gatt_error_response(address, handle, -1)
+            self._send_message(proto.MSG_BLE_GATT_ERROR_RESPONSE, resp)
+            return
+
+        try:
+            value = await conn.read_descriptor(handle)
+            resp = proto.encode_ble_gatt_read_response(address, handle, value)
+            self._send_message(proto.MSG_BLE_GATT_READ_RESPONSE, resp)
+        except Exception as e:
+            logger.error("GATT read descriptor error: %s", e)
+            resp = proto.encode_ble_gatt_error_response(address, handle, -1)
+            self._send_message(proto.MSG_BLE_GATT_ERROR_RESPONSE, resp)
+
+    async def _handle_gatt_write_descriptor(self, data: bytes) -> None:
+        fields = proto.decode_fields(data)
+        address = proto.get_field_varint(fields, 1)
+        handle = proto.get_field_varint(fields, 2)
+        write_data = proto.get_field_bytes(fields, 3)
+
+        logger.debug(
+            "GATT write descriptor: addr=%016X handle=%d data=%s",
+            address,
+            handle,
+            write_data.hex() if write_data else "(empty)",
+        )
+
+        conn = self.server.ble_manager.get_connection(address)
+        if not conn:
+            resp = proto.encode_ble_gatt_error_response(address, handle, -1)
+            self._send_message(proto.MSG_BLE_GATT_ERROR_RESPONSE, resp)
+            return
+
+        try:
+            await conn.write_descriptor(handle, write_data)
+            resp = proto.encode_ble_gatt_write_response(address, handle)
+            self._send_message(proto.MSG_BLE_GATT_WRITE_RESPONSE, resp)
+        except Exception as e:
+            logger.error(
+                "GATT write descriptor error on handle %d: %s", handle, e
+            )
+            resp = proto.encode_ble_gatt_error_response(address, handle, -1)
+            self._send_message(proto.MSG_BLE_GATT_ERROR_RESPONSE, resp)
+
+    async def _handle_gatt_notify(self, data: bytes) -> None:
+        fields = proto.decode_fields(data)
+        address = proto.get_field_varint(fields, 1)
+        handle = proto.get_field_varint(fields, 2)
+        enable = proto.get_field_bool(fields, 3)
+
+        conn = self.server.ble_manager.get_connection(address)
+        if not conn:
+            resp = proto.encode_ble_gatt_error_response(address, handle, -1)
+            self._send_message(proto.MSG_BLE_GATT_ERROR_RESPONSE, resp)
+            return
+
+        try:
+            if enable:
+                await conn.start_notify(handle)
+            else:
+                await conn.stop_notify(handle)
+            resp = proto.encode_ble_gatt_notify_response(address, handle)
+            self._send_message(proto.MSG_BLE_GATT_NOTIFY_RESPONSE, resp)
+        except Exception as e:
+            logger.error("GATT notify error: %s", e)
+            resp = proto.encode_ble_gatt_error_response(address, handle, -1)
+            self._send_message(proto.MSG_BLE_GATT_ERROR_RESPONSE, resp)
+
+    async def _handle_scanner_set_mode(self, data: bytes) -> None:
+        fields = proto.decode_fields(data)
+        mode = proto.get_field_varint(fields, 1)
+        active = mode == proto.SCANNER_MODE_ACTIVE
+        await self.server.ble_manager.set_scan_mode(active)
+
+    async def _handle_subscribe_logs(self, _data: bytes) -> None:
+        # We don't send logs
+        pass
+
+    async def _handle_get_time(self, _data: bytes) -> None:
+        # GetTimeResponse (msg 37): field 1 = fixed32 epoch seconds
+        resp = proto.encode_field_fixed32(1, int(time.time()))
+        self._send_message(37, resp)
+
+    async def _handle_noop(self, _data: bytes) -> None:
+        pass
+
+    # ------------------------------------------------------------------
+    # Push methods (called by BLEManager callbacks)
+    # ------------------------------------------------------------------
+
+    def push_advertisement(
+        self, address: int, rssi: int, address_type: int, data: bytes
+    ) -> None:
+        """Queue an advertisement for batched sending."""
+        if not self._subscribed_ble:
+            return
+        self._adv_batch.append((address, rssi, address_type, data))
+
+    def push_disconnect(self, address: int) -> None:
+        """Notify client of a device disconnection."""
+        resp = proto.encode_ble_device_connection_response(
+            address, False, 0, 0
+        )
+        self._send_message(proto.MSG_BLE_DEVICE_CONNECTION_RESPONSE, resp)
+        if self._subscribed_connections_free:
+            self._send_connections_free()
+
+    def push_notify_data(
+        self, address: int, handle: int, data: bytes
+    ) -> None:
+        """Send GATT notification data to client."""
+        resp = proto.encode_ble_gatt_notify_data_response(
+            address, handle, data
+        )
+        self._send_message(proto.MSG_BLE_GATT_NOTIFY_DATA_RESPONSE, resp)
+
+    def push_scanner_state(self, state: int) -> None:
+        """Send scanner state update to client."""
+        current_mode, configured_mode = self._scanner_mode_fields()
+        resp = proto.encode_ble_scanner_state_response(
+            state, current_mode, configured_mode
+        )
+        self._send_message(proto.MSG_BLE_SCANNER_STATE_RESPONSE, resp)
+
+    def _scanner_mode_fields(self) -> tuple[int, int]:
+        """Return (current_mode, configured_mode) for scanner state messages.
+
+        ``current_mode`` is the mode actually in use (passive may fall back to
+        active), while ``configured_mode`` is what the client requested.
+        """
+        ble = self.server.ble_manager
+        current_mode = (
+            proto.SCANNER_MODE_ACTIVE
+            if ble._effective_scan_active
+            else proto.SCANNER_MODE_PASSIVE
+        )
+        configured_mode = (
+            proto.SCANNER_MODE_ACTIVE
+            if ble._scan_active
+            else proto.SCANNER_MODE_PASSIVE
+        )
+        return current_mode, configured_mode
+
+    # ------------------------------------------------------------------
+    # Internal helpers
+    # ------------------------------------------------------------------
+
+    def _send_connections_free(self) -> None:
+        ble = self.server.ble_manager
+        resp = proto.encode_ble_connections_free_response(
+            ble.free_connections,
+            ble.max_connections,
+            ble.allocated_addresses,
+        )
+        self._send_message(proto.MSG_BLE_CONNECTIONS_FREE_RESPONSE, resp)
+
+    async def _adv_flush_loop(self) -> None:
+        """Periodically flush batched advertisements."""
+        try:
+            while not self._closed:
+                await asyncio.sleep(ADV_BATCH_INTERVAL)
+                if self._adv_batch:
+                    batch = self._adv_batch
+                    self._adv_batch = []
+                    resp = proto.encode_ble_raw_advertisements_response(batch)
+                    self._send_message(
+                        proto.MSG_BLE_RAW_ADVERTISEMENTS_RESPONSE, resp
+                    )
+                    try:
+                        await self.writer.drain()
+                    except (ConnectionResetError, OSError):
+                        break
+        except asyncio.CancelledError:
+            pass
+
+    async def _cleanup(self) -> None:
+        self._closed = True
+        if self._camera_task:
+            self._camera_task.cancel()
+            await asyncio.gather(self._camera_task, return_exceptions=True)
+            self._camera_task = None
+        if self._adv_flush_task:
+            self._adv_flush_task.cancel()
+            self._adv_flush_task = None
+        try:
+            self.writer.close()
+            await self.writer.wait_closed()
+        except Exception:
+            pass
+        # Remove ourselves from the server's connection list
+        self.server.remove_connection(self)
+
+
+# Handler dispatch table
+_MESSAGE_HANDLERS: dict[int, Any] = {
+    33: APIConnection._handle_switch,
+    51: APIConnection._handle_number,
+    62: APIConnection._handle_button,
+    45: APIConnection._handle_camera,
+    proto.MSG_HELLO_REQUEST: APIConnection._handle_hello,
+    proto.MSG_CONNECT_REQUEST: APIConnection._handle_connect,
+    proto.MSG_DEVICE_INFO_REQUEST: APIConnection._handle_device_info,
+    proto.MSG_LIST_ENTITIES_REQUEST: APIConnection._handle_list_entities,
+    proto.MSG_SUBSCRIBE_STATES_REQUEST: APIConnection._handle_subscribe_states,
+    proto.MSG_PING_REQUEST: APIConnection._handle_ping,
+    proto.MSG_DISCONNECT_REQUEST: APIConnection._handle_disconnect,
+    proto.MSG_SUBSCRIBE_BLE_ADVERTISEMENTS_REQUEST: APIConnection._handle_subscribe_ble_advertisements,
+    proto.MSG_UNSUBSCRIBE_BLE_ADVERTISEMENTS_REQUEST: APIConnection._handle_unsubscribe_ble_advertisements,
+    proto.MSG_SUBSCRIBE_BLE_CONNECTIONS_FREE_REQUEST: APIConnection._handle_subscribe_connections_free,
+    proto.MSG_BLE_DEVICE_REQUEST: APIConnection._handle_ble_device_request,
+    proto.MSG_BLE_GATT_GET_SERVICES_REQUEST: APIConnection._handle_gatt_get_services,
+    proto.MSG_BLE_GATT_READ_REQUEST: APIConnection._handle_gatt_read,
+    proto.MSG_BLE_GATT_WRITE_REQUEST: APIConnection._handle_gatt_write,
+    proto.MSG_BLE_GATT_READ_DESCRIPTOR_REQUEST: APIConnection._handle_gatt_read_descriptor,
+    proto.MSG_BLE_GATT_WRITE_DESCRIPTOR_REQUEST: APIConnection._handle_gatt_write_descriptor,
+    proto.MSG_BLE_GATT_NOTIFY_REQUEST: APIConnection._handle_gatt_notify,
+    proto.MSG_BLE_SCANNER_SET_MODE_REQUEST: APIConnection._handle_scanner_set_mode,
+    proto.MSG_SUBSCRIBE_LOGS_REQUEST: APIConnection._handle_subscribe_logs,
+    proto.MSG_GET_TIME_REQUEST: APIConnection._handle_get_time,
+    proto.MSG_SUBSCRIBE_HOMEASSISTANT_SERVICES_REQUEST: APIConnection._handle_noop,
+    proto.MSG_SUBSCRIBE_HOMEASSISTANT_STATES_REQUEST: APIConnection._handle_noop,
+}
+
+
+class APIServer:
+    """ESPHome Native API TCP server."""
+
+    def __init__(
+        self,
+        ble_manager: BLEManager,
+        name: str = "bt-proxy",
+        friendly_name: str = "Bluetooth Proxy",
+        mac_address: str = "",
+        bt_mac_address: str = "",
+        port: int = 6053,
+        host: str = "0.0.0.0",
+    ):
+        self.ble_manager = ble_manager
+        self.name = name
+        self.friendly_name = friendly_name
+        self.mac_address = mac_address
+        self.bt_mac_address = bt_mac_address
+        self.port = port
+        self.host = host
+        self._connections: list[APIConnection] = []
+        self._server: asyncio.Server | None = None
+        self.ambient_lux: float | None = None
+        self._ambient_task: asyncio.Task | None = None
+        self.motion_state: bool | None = None
+        self._motion_task: asyncio.Task | None = None
+        self.bridge = entities.Bridge()
+        self._entities_task = None
+
+    async def start(self) -> None:
+        """Start the API server."""
+        # Wire up BLE manager callbacks
+        self.ble_manager.set_callbacks(
+            on_advertisement=self._on_advertisement,
+            on_disconnect=self._on_disconnect,
+            on_notify=self._on_notify,
+            on_scanner_state=self._on_scanner_state,
+        )
+
+        self._server = await asyncio.start_server(
+            self._handle_client, self.host, self.port
+        )
+        self._entities_task = asyncio.create_task(self._entities_loop())
+        self._ambient_task = asyncio.create_task(self._ambient_loop())
+        self._motion_task = asyncio.create_task(self._motion_loop())
+        logger.info("API server listening on %s:%d", self.host, self.port)
+
+    async def stop(self) -> None:
+        """Stop the server and close all connections."""
+        if self._entities_task:
+            self._entities_task.cancel()
+            await asyncio.gather(self._entities_task, return_exceptions=True)
+            self._entities_task = None
+        if self._motion_task:
+            self._motion_task.cancel()
+            await asyncio.gather(self._motion_task, return_exceptions=True)
+            self._motion_task = None
+        if self._ambient_task:
+            self._ambient_task.cancel()
+            await asyncio.gather(self._ambient_task, return_exceptions=True)
+            self._ambient_task = None
+        if self._server:
+            self._server.close()
+        for conn in list(self._connections):
+            await conn._cleanup()
+        self._connections.clear()
+        if self._server:
+            try:
+                await asyncio.wait_for(self._server.wait_closed(), timeout=5.0)
+            except asyncio.TimeoutError:
+                logger.warning("Timed out waiting for API server to close")
+
+    async def _entities_loop(self):
+        while True:
+            try:
+                values = await self.bridge.refresh()
+                for connection in list(self._connections):
+                    connection.push_entities(values)
+            except Exception:
+                logger.exception("Local entity refresh failed")
+            await asyncio.sleep(0.5)
+
+    async def _ambient_loop(self) -> None:
+        last_sent = 0.0
+        previous = object()
+        while True:
+            value = await asyncio.to_thread(read_lux)
+            value = None if value is None else round(value, 1)
+            self.ambient_lux = value
+            now = time.monotonic()
+            if value != previous or now - last_sent >= 60.0:
+                for connection in list(self._connections):
+                    connection.push_ambient(value)
+                previous, last_sent = value, now
+            await asyncio.sleep(5.0)
+
+    async def _motion_loop(self) -> None:
+        previous = object()
+        last_sent = 0.0
+        while True:
+            value = await asyncio.to_thread(read_motion)
+            self.motion_state = value
+            now = time.monotonic()
+            if value != previous or now - last_sent >= 60.0:
+                for connection in list(self._connections):
+                    connection.push_motion(value)
+                previous, last_sent = value, now
+            await asyncio.sleep(0.5)
+
+    def remove_connection(self, conn: APIConnection) -> None:
+        """Remove a connection from the active list."""
+        if conn in self._connections:
+            self._connections.remove(conn)
+            logger.info("Connection removed, %d active", len(self._connections))
+
+    async def _handle_client(
+        self,
+        reader: asyncio.StreamReader,
+        writer: asyncio.StreamWriter,
+    ) -> None:
+        conn = APIConnection(reader, writer, self)
+        self._connections.append(conn)
+        await conn.run()
+
+    # BLE manager callbacks - broadcast to all subscribed connections
+    def _on_advertisement(
+        self, address: int, rssi: int, address_type: int, data: bytes
+    ) -> None:
+        for conn in self._connections:
+            conn.push_advertisement(address, rssi, address_type, data)
+
+    def _on_disconnect(self, address: int) -> None:
+        for conn in self._connections:
+            conn.push_disconnect(address)
+
+    def _on_notify(self, address: int, handle: int, data: bytes) -> None:
+        for conn in self._connections:
+            conn.push_notify_data(address, handle, data)
+
+    def _on_scanner_state(self, state: int) -> None:
+        for conn in self._connections:
+            conn.push_scanner_state(state)

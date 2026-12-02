@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Andrea Mattera
+
+// Physical edge pointers, not software switches. Keep microphone and camera locations distinct.
+import { Theme, Grid } from "design/tokens.slint";
+import { Icons } from "design/icons.slint";
+import { Icon, PillButton } from "design/components.slint";
+
+export component HardwareSwitchGuide inherits Rectangle {
+    in property <bool> camera: false;
+    in property <string> title;
+    in property <string> detail;
+    in property <string> hardware-label;
+    in property <string> state-hint;
+    in property <string> acknowledge;
+    callback dismissed();
+    background: Theme.bg;
+    TouchArea { }
+
+    // A light, curved leader reaches the actual physical edge with a compact arrowhead.
+    Path {
+        x: 8px; y: 8px; width: 432px; height: 240px;
+        viewbox-width: 432; viewbox-height: 240;
+        commands: root.camera
+            ? "M 392 196 C 392 104 152 104 24 8 M 24 8 L 30 40 M 24 8 L 55 13"
+            : "M 392 196 C 264 196 212 168 8 168 M 8 168 L 32 151 M 8 168 L 32 185";
+        fill: transparent;
+        stroke: Theme.accent;
+        stroke-width: 3px;
+    }
+    // The small edge marker helps locate the selector without a large arrow covering the screen.
+    Rectangle {
+        x: root.camera ? 16px : 0px;
+        y: root.camera ? 0px : 152px;
+        width: root.camera ? 64px : 6px;
+        height: root.camera ? 6px : 48px;
+        border-radius: 3px;
+        background: Theme.accent.with-alpha(0.32);
+    }
+    Rectangle {
+        x: Grid.col-x; y: 292px; width: 64px; height: 64px;
+        background: Theme.surface; border-radius: 18px;
+        Icon {
+            x: 16px; y: 16px; width: 32px; height: 32px;
+            source: root.camera ? Icons.alert-circle-32 : Icons.microphone-off-32;
+            color: Theme.accent;
+        }
+    }
+    Text {
+        x: Grid.col-x + 84px; y: 302px; width: Grid.col-width - 84px; height: 44px;
+        text: root.hardware-label; font-size: 24px; color: Theme.text-2;
+        vertical-alignment: center;
+    }
+    Text {
+        x: Grid.col-x; y: 396px; width: Grid.col-width;
+        text: root.title; font-size: 40px; color: Theme.text;
+        font-weight: 500;
+    }
+    Text {
+        x: Grid.col-x; y: 468px; width: Grid.col-width;
+        text: root.detail; font-size: 28px; color: Theme.text-2;
+        wrap: word-wrap;
+    }
+    Rectangle {
+        x: Grid.col-x; y: 664px; width: Grid.col-width; height: 132px;
+        background: Theme.surface; border-radius: 20px;
+        Rectangle {
+            x: 24px; y: 30px; width: 4px; height: parent.height - 60px;
+            border-radius: 2px; background: Theme.accent.with-alpha(0.6);
+        }
+        Text {
+            x: 48px; y: 24px; width: parent.width - 72px; height: parent.height - 48px;
+            text: root.state-hint; font-size: 24px; color: Theme.text-2;
+            wrap: word-wrap; vertical-alignment: center;
+        }
+    }
+    PillButton {
+        x: Grid.col-x; y: 860px; width: Grid.col-width; height: 72px;
+        label: root.acknowledge;
+        clicked => { root.dismissed(); }
+    }
+}

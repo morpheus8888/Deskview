@@ -1,0 +1,360 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Andrea Mattera
+
+import { PodcastDoubleTap, PodcastPosition } from "podcast-video.slint";
+import { RetroRadio } from "retrodeck.slint";
+import { Theme, Grid } from "design/tokens.slint";
+import { Icons } from "design/icons.slint";
+import { Icon, BareButton, PrimaryButton, PageHeader } from "design/components.slint";
+export struct MusicRow { key:string, name: string, detail: string, source: string, cover: image, cover-key:string, initial:string, favourite:bool, video:bool, external:bool }
+
+component Key inherits Rectangle {
+    in property <string> label;
+    in property <length> font-size:24px;
+    in property <bool> selected:false;
+    in property <bool> enabled:true;
+    opacity: root.enabled ? 1 : 0.45;
+    callback pressed();
+    border-radius: 10px;
+    background: touch.pressed ? Theme.surface-2 : root.selected ? Theme.accent-deep : Theme.surface;
+    Text { text: root.label; font-size: root.font-size; color: Theme.text; horizontal-alignment: center; vertical-alignment: center; }
+    touch := TouchArea { enabled: root.enabled; clicked => {root.pressed();} }
+}
+
+export component MusicCatalog inherits Rectangle {
+    width: 800px; height: 1280px;
+    clip: true;
+    in property <string> title;
+    in property <string> clock;
+    in property <[MusicRow]> rows;
+    in property <int> category;
+    in property <int> podcast-genre;
+    in property <string> podcast-title;
+    in property <bool> podcast-favourites;
+    in property <bool> podcast-recent;
+    in property <bool> podcast-videos;
+    in property <bool> podcast-refreshing;
+    in property <int> podcast-favourite-count;
+    in property <bool> podcast-favourite;
+    in property <bool> podcast-external;
+    in property <bool> youtube-video;
+    in property <bool> podcast-error;
+    in property <string> podcast-publisher;
+    in property <string> podcast-description;
+    in property <image> podcast-cover;
+    private property <bool> info-open:false;
+    private property <length> info-offset:0px;
+    private property <bool> podcast-genres:false;
+    in property <string> status;
+    in property <bool> busy;
+    in property <int> radio-skin:7;
+    in property <bool> radio-night:false;
+    in property <bool> radio-list:false;
+    in property <bool> radio-genres:false;
+    in property <int> radio-mode:0;
+    in property <int> radio-cursor:0;
+    in property <string> radio-station;
+    in property <string> radio-detail;
+    in property <string> radio-position;
+    in property <int> radio-level:0;
+
+    in property <int> loading;
+    in property <string> loading-title;
+    in property <bool> previous;
+    in property <bool> next;
+    in property <string> page;
+    in property <string> query;
+    in property <bool> italian: true;
+    in property <string> now;
+    in property <string> artist;
+    in property <bool> playing;
+    in property <bool> podcast-active;
+    in property <bool> podcast-local-recovery;
+    in property <bool> podcast-seekable;
+    in property <int> podcast-position;
+    in property <int> podcast-duration;
+    in property <string> podcast-playback-status;
+    private property <bool> show-podcast-controls: root.category == 1 && root.podcast-active;
+    private property <length> pagination-y: root.show-podcast-controls ? 936px : 952px;
+    private property <length> pagination-height: root.show-podcast-controls ? 52px : 56px;
+    private property <length> playback-y: root.show-podcast-controls ? 1061px : 1044px;
+    in property <bool> available;
+    in property <int> volume;
+    private property <bool> keyboard: false;
+    private property <bool> video-shelf: root.category == 1 && root.podcast-title == "" && root.podcast-videos;
+    private property <string> search-hint: root.category != 1 ? (root.italian ? "Cerca nella musica…" : "Search music…")
+        : root.podcast-title != "" || root.podcast-recent ? (root.italian ? "Cerca negli episodi…" : "Search episodes…")
+        : root.podcast-favourites ? (root.italian ? "Cerca nei preferiti…" : "Search favorites…")
+        : root.video-shelf ? (root.italian ? "Cerca podcast video…" : "Search video podcasts…")
+        : (root.italian ? "Cerca podcast…" : "Search podcasts…");
+    callback back();
+    callback action(string, int);
+    callback edit(string);
+    PageHeader {
+        x: Grid.col-x; y: Grid.header-y; title: root.title; clock: root.clock;
+        back => { if(root.info-open){root.info-open=false;}else{root.back();} }
+    }
+    for label[i] in ["Radio", "Podcast", "Playlist", "Album", root.italian ? "Brani" : "Tracks", root.italian ? "Artisti" : "Artists"]: Rectangle {
+        x: Grid.col-x + i * 112px; y: 112px; width: 104px; height: 52px;
+        border-radius: 12px;
+        background: root.category == i ? Theme.accent-deep : Theme.surface;
+        Text { text: label; font-size: 20px; color: root.category == i ? Theme.accent : Theme.text-2; horizontal-alignment: center; vertical-alignment: center; }
+        TouchArea { clicked => {root.keyboard=false;root.info-open=false;root.podcast-genres=false;root.action("category",i);} }
+    }
+    Rectangle {
+        x: Grid.col-x; y: 180px; width: Grid.col-width; height: 64px;
+        border-radius: 14px; background: Theme.surface;
+        Text { x:20px; width:parent.width - 96px; text:root.query == "" ? root.search-hint : root.query;
+            font-size:25px; color:root.query == "" ? Theme.text-3 : Theme.text; vertical-alignment:center; overflow:elide; }
+        TouchArea { width: parent.width - 64px; clicked => {root.keyboard=!root.keyboard;} }
+        Text { x: parent.width - 64px; width: 64px; text: "×"; font-size: 32px; color: Theme.text-2; horizontal-alignment: center; vertical-alignment: center; }
+        TouchArea { x: parent.width - 64px; width: 64px; clicked => {root.edit("clear");root.action("search",0);root.keyboard=false;} }
+    }
+    if root.category!=1 || (!root.podcast-recent && (root.rows.length==0 || root.busy || root.podcast-error)): Text { x: Grid.col-x; y: root.category==1 ? (root.podcast-title!="" ? 456px : 316px) : 258px; width: root.video-shelf ? 480px : root.category==0 && root.radio-list ? 480px : Grid.col-width; height: 46px; text: root.status; font-size: 20px; color: Theme.text-2; wrap: word-wrap; }
+    if root.category==1 && root.podcast-title=="": Rectangle {
+        x:Grid.col-x;y:254px;width:Grid.col-width;height:52px;
+        Key { x: 0px; width: 74px; height: 52px; label: root.italian ? "Tutti" : "All";
+            selected: !root.podcast-favourites && !root.podcast-recent && !root.podcast-videos; font-size: 20px;
+            pressed => { root.keyboard=false; root.podcast-genres=false; root.action("podcast-shelf",0); }
+        }
+        Key { x: 84px; width: 146px; height: 52px; label: (root.italian ? "Preferiti" : "Favorites")+" ("+root.podcast-favourite-count+")";
+            selected: root.podcast-favourites; font-size: 18px;
+            pressed => { root.keyboard=false; root.podcast-genres=false; root.action("podcast-shelf",1); }
+        }
+        Key { x: 240px; width: 162px; height: 52px; label: root.italian ? "Ultime uscite" : "Latest episodes";
+            selected: root.podcast-recent; font-size: 18px;
+            pressed => { root.keyboard=false; root.podcast-genres=false; root.action("podcast-shelf",2); }
+        }
+        Key { x: 412px; width: 134px; height: 52px; label: (root.podcast-genre==0 ? (root.italian ? "Argomenti" : "Topics") : (root.italian ? ["Tutti", "Storia", "Attualità", "Scienza", "Cronaca", "Intrattenimento", "Società", "Tecnologia", "Economia"][root.podcast-genre] : ["All", "History", "News", "Science", "True crime", "Comedy", "Society", "Technology", "Business"][root.podcast-genre]))+" ▾";
+            font-size: 18px; pressed => { root.keyboard=false; root.podcast-genres=!root.podcast-genres; }
+        }
+        Key { x: 556px; width: 116px; height: 52px; label: "RSS video";
+            selected: root.podcast-videos; font-size: 21px;
+            pressed => { root.keyboard=false; root.podcast-genres=false; root.action("podcast-shelf",3); }
+        }
+    }
+    if root.video-shelf: Key {
+        x:Grid.col-x + Grid.col-width - 174px; y:312px; width:174px; height:48px;
+        label:root.italian ? "Aggiungi feed" : "Add feed"; font-size:19px;
+        pressed => { root.keyboard=false; root.action("podcast-add-feed",0); }
+    }
+    if root.category==1 && root.podcast-title!="": Rectangle {
+        x:Grid.col-x;y:254px;width:Grid.col-width;height:198px;
+        Key {x:0px;y:0px;width:180px;height:52px;label:"‹ Podcast";font-size:22px;pressed=>{root.keyboard=false;root.info-open=false;root.action("podcast-back",0);}}
+        if !root.podcast-external || root.podcast-description != "": Key {x:208px;y:0px;width:260px;height:52px;label:root.italian ? "Informazioni ›" : "Information ›";font-size:21px;pressed=>{root.info-open=true;root.info-offset=0px;}}
+        Key {x:608px;y:0px;width:64px;height:52px;label:root.podcast-favourite ? "♥" : "♡";font-size:32px;selected:root.podcast-favourite;pressed=>{root.action("podcast-favorite",0);}}
+        Rectangle {x:0px;y:64px;width:112px;height:112px;border-radius:10px;clip:true;background:Theme.accent-deep;
+            Image {width:112px;height:112px;source:root.podcast-cover;image-fit:cover;}
+        }
+        Text {x:132px;y:62px;width:540px;height:58px;text:root.podcast-title;font-size:27px;font-weight:600;color:Theme.text;wrap:word-wrap;overflow:elide;}
+        Text {x:132px;y:122px;width:540px;height:26px;text:root.podcast-publisher=="" ? "" : (root.italian ? "A cura di " : "By ")+root.podcast-publisher;font-size:20px;color:Theme.text-2;overflow:elide;}
+        Text {x:132px;y:154px;width:540px;height:42px;
+            text:root.podcast-external ? (root.youtube-video
+                ? (root.italian ? "YouTube Music (Free) · Video in prova" : "YouTube Music (Free) · Experimental video")
+                : (root.italian ? "YouTube Music (Free) · Solo audio" : "YouTube Music (Free) · Audio only"))
+                : root.podcast-description=="" ? (root.italian ? "Informazioni non disponibili" : "Information unavailable") : root.podcast-description;
+            font-size:18px;color:Theme.text-2;wrap:word-wrap;overflow:elide;}
+        if !root.podcast-external || root.podcast-description != "": TouchArea {x:0px;y:58px;width:672px;height:140px;clicked=>{root.info-open=true;root.info-offset=0px;}}
+    }
+    if root.category==0 && root.radio-list: Rectangle {
+        x:552px;y:250px;width:184px;height:50px;border-radius:10px;background:Theme.surface;
+        Text {text:root.italian ? "Torna alla radio" : "Back to radio";font-size:20px;color:Theme.accent;horizontal-alignment:center;vertical-alignment:center;}
+        TouchArea {clicked=>{root.action("radio-list",0);}}
+    }
+    if root.category==0 && !root.radio-list: RetroRadio {
+        x:Grid.col-x;y:306px;skin-index:root.radio-skin;night:root.radio-night;
+        mode:root.query!="" ? -1 : root.radio-mode;cursor:root.radio-cursor;station:root.radio-station;detail:root.radio-detail;position:root.radio-position;
+        busy:root.busy;genres:root.radio-genres;italian:root.italian;level:root.radio-level;enabled:root.loading!=1;
+        action(a,i)=>{root.action(a,i);}
+    }
+    if root.category != 0 || root.radio-list: Rectangle {
+    // Small local artwork and readable release dates; no repeated microphone label.
+    if root.category==1 && root.podcast-title=="" && !root.podcast-recent: Rectangle {
+        for row[i] in root.rows: Rectangle {
+            x:Grid.col-x + mod(i,2)*344px;y:370px + floor(i/2)*142px;
+            width:328px;height:132px;border-radius:12px;clip:true;
+            background:podcast-touch.pressed ? Theme.surface-2 : Theme.surface;
+            Rectangle {x:14px;y:14px;width:88px;height:88px;border-radius:8px;clip:true;background:Theme.accent-deep;
+                Text {text:row.initial;font-family:"Barlow Semi Condensed";font-size:38px;color:Theme.accent;horizontal-alignment:center;vertical-alignment:center;}
+                Image {width:88px;height:88px;source:row.cover;image-fit:cover;}
+            }
+            Text {x:116px;y:14px;width:198px;height:80px;text:row.name;font-family:"Barlow Semi Condensed";font-weight:600;font-size:24px;color:Theme.text;wrap:word-wrap;overflow:elide;}
+            Text {x:14px;y:106px;width:242px;height:23px;text:row.detail;font-size:18px;color:Theme.text-2;overflow:elide;}
+            podcast-touch:=TouchArea {enabled:!root.busy && root.loading!=1;clicked=>{root.keyboard=false;root.action("play",i);}}
+            Rectangle {x:268px;y:80px;width:60px;height:52px;background:favorite-touch.pressed ? Theme.surface-2 : transparent;
+                Text {text:row.favourite ? "♥" : "♡";font-size:31px;color:Theme.accent;horizontal-alignment:center;vertical-alignment:center;}
+                favorite-touch:=TouchArea {clicked=>{root.action("podcast-favorite",i);}}
+            }
+        }
+    }
+    if root.category == 1 && root.podcast-recent: Rectangle {
+        Text {
+            x: Grid.col-x; y: 316px; width: 494px; height: 45px;
+            text: root.status; font-size: 20px; color: Theme.text-2;
+            vertical-alignment: center; overflow: elide;
+        }
+        if root.podcast-favourite-count > 0: Key {
+            x: 568px; y: 313px; width: 168px; height: 48px;
+            label: root.italian ? "Aggiorna" : "Refresh";
+            font-size: 19px; enabled: !root.podcast-refreshing;
+            pressed => { root.action("podcast-refresh", 0); }
+        }
+        for row[i] in root.rows: Rectangle {
+            x: Grid.col-x; y: 374px + i * 94px;
+            width: Grid.col-width; height: 86px; border-radius: 12px;
+            background: episode-touch.pressed ? Theme.surface-2 : Theme.surface;
+            Rectangle {
+                x: 10px; y: 8px; width: 70px; height: 70px;
+                border-radius: 8px; clip: true; background: Theme.accent-deep;
+                Text { text: row.initial; font-size: 31px; font-weight: 600; color: Theme.accent;
+                    horizontal-alignment: center; vertical-alignment: center; }
+                Image { width: parent.width; height: parent.height; source: row.cover; image-fit: cover; }
+            }
+            Text {
+                x: 94px; y: 7px; width: parent.width - (row.video ? 204px : 152px); height: 31px;
+                text: row.name; font-family: "Barlow Semi Condensed"; font-size: 25px; font-weight: 600;
+                color: Theme.text; overflow: elide;
+            }
+            Text {
+                x: 94px; y: 37px; width: parent.width - (row.video ? 204px : 152px); height: 22px;
+                text: row.source; font-size: 18px; color: Theme.accent; overflow: elide;
+            }
+            Text {
+                x: 94px; y: 60px; width: parent.width - (row.video ? 204px : 152px); height: 21px;
+                text: row.detail; font-size: 17px; color: Theme.text-2; overflow: elide;
+            }
+            if !row.video: Icon { x: parent.width - 47px; y: 29px; width: 26px; height: 26px;
+                source: Icons.play-44; color: Theme.accent; }
+            episode-touch := TouchArea {
+                enabled: !root.busy && root.loading != 1;
+                clicked => { root.keyboard=false; root.action("play",i); }
+            }
+            if row.video: Key {
+                x: parent.width - 100px; y: 12px; width: 92px; height: 62px;
+                label: "Video"; font-size: 19px; enabled: !root.busy && root.loading != 1;
+                pressed => { root.keyboard=false; root.action("video",i); }
+            }
+        }
+    }
+    if root.category!=1 || root.podcast-title!="": Rectangle {
+    for row[i] in root.rows: Rectangle {
+        x: Grid.col-x; y: (root.category==1 ? 464px : 312px) + i * (root.category==1 ? 58px : 78px); width: Grid.col-width; height: root.category==1 ? 56px : 76px;
+        background: touch.pressed ? Theme.surface-2 : Theme.bg;
+        if root.category==1: Rectangle {
+            x:0px;y:6px;width:44px;height:44px;border-radius:8px;clip:true;background:Theme.accent-deep;
+            Icon {x:10px;y:10px;width:26px;height:26px;source:Icons.play-44;color:Theme.accent;}
+            Image {width:parent.width;height:parent.height;source:row.cover;image-fit:cover;}
+        }
+        if root.category!=1: Icon { x: 4px; y: 23px; width: 28px; height: 28px; source: Icons.music-note-48; color: Theme.accent; }
+        Text { x: root.category==1 ? 62px : 52px; y: root.category==1 ? 3px : row.detail == "" ? 20px : 9px; width: parent.width - 102px; text: row.name; font-size: root.category==1 ? 21px : 25px; color: Theme.text; overflow: elide; }
+        if row.detail != "": Text { x: root.category==1 ? 62px : 52px; y: root.category==1 ? 30px : 42px; width: parent.width - 102px; text: row.detail; font-size: root.category==1 ? 17px : 19px; color: Theme.text-2; overflow: elide; }
+        Icon { x: parent.width - 32px; y: 24px; width: 24px; height: 24px; source: Icons.play-44; color: Theme.text-3; }
+        Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line; }
+        touch := TouchArea { enabled: !root.busy && root.loading != 1; clicked => {root.keyboard=false;root.action("play",i);} }
+        if row.video: Rectangle {x:parent.width - 102px;y:0px;width:102px;height:parent.height;background:Theme.surface;
+            Text {text:"Video";font-size:19px;color:Theme.accent;horizontal-alignment:center;vertical-alignment:center;}
+            TouchArea {clicked=>{root.keyboard=false;root.action("video",i);}}
+        }
+    }
+    }
+    Key { x: Grid.col-x; y: root.pagination-y; width: 152px; height: root.pagination-height; label: root.italian ? "Indietro" : "Previous"; opacity: root.previous && !root.busy ? 1 : 0.3; pressed => {root.action("page",-1);} }
+    if root.category != 1 || root.podcast-title != "" || !root.podcast-recent || root.rows.length > 0: Text { x: 280px; y: root.pagination-y; width: 240px; height: root.pagination-height; text: (root.italian ? "Pagina " : "Page ") + root.page; font-size: 22px; color: Theme.text-3; horizontal-alignment: center; vertical-alignment: center; }
+    Key { x: 584px; y: root.pagination-y; width: 152px; height: root.pagination-height; label: root.italian ? "Avanti" : "Next"; opacity: root.next && !root.busy ? 1 : 0.3; pressed => {root.action("page",1);} }
+
+    }
+    if !root.show-podcast-controls: Rectangle { x: Grid.col-x; y: 1028px; width: Grid.col-width; height: 1px; background: Theme.line; }
+    if root.show-podcast-controls: PodcastPosition {
+        x: Grid.col-x; y: 991px; width: Grid.col-width; height: 69px;
+        position:root.podcast-position;duration:root.podcast-duration;enabled:root.podcast-seekable;
+        fallback:root.podcast-playback-status;
+        notice:root.podcast-duration > 0 && !root.podcast-local-recovery ? root.podcast-playback-status : "";
+        hint:root.podcast-seekable && !root.podcast-local-recovery ? (root.italian ? "Doppio tocco sul titolo" : "Double-tap the title") : "";
+        seek(seconds)=>{root.action("podcast-seek",seconds);}
+    }
+    if root.show-podcast-controls && root.podcast-local-recovery: Key {
+        x:224px; y:990px; width:352px; height:32px;
+        label:root.podcast-playback-status;
+        font-size:17px;
+        pressed=>{root.action("podcast-local-audio",0);}
+    }
+    Text { x: Grid.col-x; y: root.playback-y; width: 436px; text: root.now == "" ? (root.italian ? "Nessun brano in riproduzione" : "Nothing playing") : root.now; font-size: 24px; color: Theme.text; overflow: elide; }
+    if !root.show-podcast-controls: TouchArea {x:Grid.col-x;y:1040px;width:436px;height:66px;clicked=>{root.action("now-playing",0);}}
+    if root.show-podcast-controls: PodcastDoubleTap {
+        x:Grid.col-x;y:root.playback-y;width:436px;height:52px;enabled:root.podcast-seekable;
+        jump(seconds)=>{root.action("podcast-jump",seconds);}
+    }
+    Text { x: Grid.col-x; y: root.playback-y + 32px; width: 436px; text: root.artist; font-size: 20px; color: Theme.text-2; overflow: elide; }
+    Key { x: 520px; y: root.playback-y - 4px; width: 60px; height: 64px; label: "-"; pressed => {root.action("volume",-5);} }
+    Text { x: 580px; y: root.playback-y - 4px; width: 96px; height: 64px; text: root.volume + "%"; font-size: 21px; color: Theme.text-2; horizontal-alignment: center; vertical-alignment: center; }
+    Key { x: 676px; y: root.playback-y - 4px; width: 60px; height: 64px; label: "+"; pressed => {root.action("volume",5);} }
+    BareButton { x: 88px; y: Grid.band-y; icon: Icons.skip-previous-48; label: root.show-podcast-controls ? "−15 s" : "";
+        enabled: root.show-podcast-controls ? root.podcast-seekable : root.available;
+        clicked => { if (root.show-podcast-controls) {root.action("podcast-jump",-15);} else {root.action("transport",0);} } }
+    PrimaryButton { x: 320px; y: Grid.band-y; icon: root.playing ? Icons.pause-44 : Icons.play-44; enabled: root.available; clicked => {root.action("transport",1);} }
+    BareButton { x: 552px; y: Grid.band-y; icon: Icons.skip-next-48; label: root.show-podcast-controls ? "+15 s" : "";
+        enabled: root.show-podcast-controls ? root.podcast-seekable : root.available;
+        clicked => { if (root.show-podcast-controls) {root.action("podcast-jump",15);} else {root.action("transport",2);} } }
+    if root.category==1 && root.podcast-genres && root.podcast-title=="": Rectangle {
+        x:Grid.col-x;y:310px;width:Grid.col-width;height:240px;border-radius:14px;background:Theme.surface;
+        TouchArea {}
+        for genre[i] in (root.italian ? ["Tutti", "Storia", "Attualità", "Scienza", "Cronaca", "Intrattenimento", "Società", "Tecnologia", "Economia"] : ["All", "History", "News", "Science", "True crime", "Comedy", "Society", "Technology", "Business"]): Key {
+            x:12px + mod(i,3) * 220px;y:12px + floor(i/3) * 76px;width:208px;height:64px;label:genre;font-size:21px;
+            pressed=>{root.podcast-genres=false;root.action("podcast-genre",i);}
+        }
+    }
+    Rectangle {
+        visible: root.keyboard;
+        clip: true;
+        x: 48px; y: 614px; width: 704px; height: 404px;
+        border-radius: 20px; background: Theme.bg;
+        TouchArea { }
+        Rectangle { width: parent.width; height: 1px; background: Theme.line; }
+        for letter[i] in ["q","w","e","r","t","y","u","i","o","p"]: Key {
+            x: 8px + i * 69px; y: 16px; width: 64px; height: 72px; label: letter; pressed => {root.edit(letter);}
+        }
+        for letter[i] in ["a","s","d","f","g","h","j","k","l"]: Key {
+            x: 42px + i * 69px; y: 96px; width: 64px; height: 72px; label: letter; pressed => {root.edit(letter);}
+        }
+        for letter[i] in ["z","x","c","v","b","n","m","'","-"]: Key {
+            x: 8px + i * 69px; y: 176px; width: 64px; height: 72px; label: letter; pressed => {root.edit(letter);}
+        }
+        Key { x: 629px; y: 176px; width: 64px; height: 72px; label: "Del"; pressed => {root.edit("backspace");} }
+        for letter[i] in ["1","2","3","4","5","6","7","8","9","0"]: Key {
+            x: 8px + i * 69px; y: 256px; width: 64px; height: 56px; label: letter; pressed => {root.edit(letter);}
+        }
+        Key { x: 8px; y: 328px; width: 200px; height: 64px; label: root.italian ? "Chiudi" : "Close"; pressed => {root.keyboard=false;} }
+        Key { x: 218px; y: 328px; width: 270px; height: 64px; label: root.italian ? "Spazio" : "Space"; pressed => {root.edit(" ");} }
+        Key { x: 498px; y: 328px; width: 194px; height: 64px; label: root.italian ? "Cerca" : "Search"; pressed => {root.keyboard=false;root.action("search",0);} }
+    }
+    if root.loading != 0: Rectangle {
+        x:Grid.col-x;y:306px;width:Grid.col-width;height:640px;
+        background:Theme.bg.with-alpha(0.95);
+        TouchArea {}
+        Rectangle {
+            x:24px;y:92px;width:parent.width - 48px;height:root.loading==2 ? 400px : 340px;
+            border-radius:24px;background:Theme.surface;border-width:1px;border-color:Theme.line;
+            Rectangle {
+                x:(parent.width - 88px)/2;y:28px;width:88px;height:88px;border-radius:44px;background:Theme.accent-deep;
+                Icon {x:22px;y:22px;width:44px;height:44px;source:root.loading==1 ? Icons.refresh-44 : Icons.alert-circle-64;color:Theme.accent;rotation-angle:root.loading==1 ? mod(animation-tick()/1ms,1200)/1200*360deg : 0deg;}
+            }
+            Text {x:24px;y:136px;width:parent.width - 48px;height:48px;text:root.loading==1 ? (root.italian ? "Caricamento…" : "Loading…") : (root.italian ? "Avvio da verificare" : "Check playback status");font-size:30px;color:Theme.text;horizontal-alignment:center;vertical-alignment:center;}
+            Text {x:28px;y:194px;width:parent.width - 56px;height:64px;text:root.loading-title;font-size:25px;color:Theme.text;horizontal-alignment:center;vertical-alignment:center;wrap:word-wrap;overflow:elide;}
+            Text {x:28px;y:270px;width:parent.width - 56px;height:root.loading==1 ? 44px : 56px;text:root.loading==1 ? (root.italian ? "Preparo la musica sul Lenovo" : "Preparing music on the Lenovo") : root.status;font-size:20px;color:Theme.text-2;horizontal-alignment:center;vertical-alignment:center;wrap:word-wrap;}
+            if root.loading==2: Key {x:24px;y:336px;width:parent.width/2 - 36px;height:48px;label:root.italian ? "Chiudi" : "Close";pressed=>{root.action("dismiss",0);}}
+            if root.loading==2: Key {x:parent.width/2 + 12px;y:336px;width:parent.width/2 - 36px;height:48px;label:root.italian ? "Riprova" : "Retry";pressed=>{root.action("retry",0);}}
+        }
+    }
+    if root.info-open && root.category==1 && root.podcast-title!="": Rectangle {
+        x:Grid.col-x;y:254px;width:Grid.col-width;height:754px;background:Theme.surface;border-radius:14px;
+        TouchArea {}
+        Text {x:24px;y:20px;width:624px;height:66px;text:root.podcast-title;font-size:30px;color:Theme.text;wrap:word-wrap;overflow:elide;}
+        Text {x:24px;y:94px;width:624px;height:54px;text:root.podcast-publisher=="" ? "" : (root.italian ? "A cura di " : "By ")+root.podcast-publisher;font-size:22px;color:Theme.accent;wrap:word-wrap;overflow:elide;}
+        Rectangle {x:24px;y:166px;width:624px;height:488px;clip:true;
+            description:=Text {x:0px;y:-root.info-offset;width:624px;text:root.podcast-description=="" ? (root.italian ? "Descrizione non disponibile" : "Description unavailable") : root.podcast-description;font-size:23px;color:Theme.text;wrap:word-wrap;}
+        }
+        Key {x:20px;y:680px;width:196px;height:54px;label:"↑";pressed=>{root.info-offset=max(0px,root.info-offset - 400px);}}
+        Key {x:238px;y:680px;width:196px;height:54px;label:root.italian ? "Chiudi" : "Close";pressed=>{root.info-open=false;}}
+        Key {x:456px;y:680px;width:196px;height:54px;label:"↓";pressed=>{root.info-offset=min(max(0px,description.preferred-height - 488px),root.info-offset + 400px);}}
+    }
+
+}

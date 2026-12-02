@@ -1,0 +1,74 @@
+diff --git a/crates/home-companion/src/ui/screen.rs b/crates/home-companion/src/ui/screen.rs
+index 025c8af..77bcf39 100644
+--- a/crates/home-companion/src/ui/screen.rs
++++ b/crates/home-companion/src/ui/screen.rs
+@@ -3935,6 +3935,7 @@ mod tests {
+         assert!(!s.setup_later());
+         assert_eq!(s.ha_url().as_deref(), Some("http://192.0.2.11:8123"));
+         ui.restart_timer.stop();
++        super::super::webview::pending_frame_regression(ui.clone(), &dir);
+         drop(ui);
+         let _ = std::fs::remove_dir_all(&dir);
+     }
+diff --git a/crates/home-companion/src/ui/webview/mod.rs b/crates/home-companion/src/ui/webview/mod.rs
+index ee3e2e9..d110fb7 100644
+--- a/crates/home-companion/src/ui/webview/mod.rs
++++ b/crates/home-companion/src/ui/webview/mod.rs
+@@ -1892,7 +1892,13 @@ impl<S: Screen> Casa<S> {
+                 let i = self.inner.borrow();
+                 i.in_flight.is_none() && i.pending.is_some() && !self.throttled(&i, now)
+             };
+-            if due && let Some(f) = self.inner.borrow_mut().pending.take() {
++            // Release the RefMut before set_frame borrows the same state again.
++            let pending = if due {
++                self.inner.borrow_mut().pending.take()
++            } else {
++                None
++            };
++            if let Some(f) = pending {
+                 self.set_frame(f);
+             }
+             // "Okay Alfred" over the view: the bar (companion.slint); a long answer or a ringing
+@@ -2009,6 +2015,42 @@ pub fn url_line(ha: &crate::config::HomeAssistantCfg, web: &WebCfg) -> Result<St
+     page_url(&ha.url, path).ok_or_else(|| "home_assistant.url is not an http(s) URL".into())
+ }
+ 
++// Run from the existing headless UI test: Slint needs one UI thread per process.
++#[cfg(test)]
++pub(super) fn pending_frame_regression<S: Screen>(ui: Rc<Ui<S>>, state_dir: &Path) {
++    let casa = Casa::new(
++        ui,
++        WebOptions {
++            cfg: WebCfg::default(),
++            locales: locale::repo_locales(),
++            language: locale::DEFAULT.into(),
++            state_dir: state_dir.to_owned(),
++            gpu: false,
++            page: "http://ha.example:8123/lovelace/0".into(),
++        },
++    );
++    casa.timer.stop();
++    let before = Instant::now() - Duration::from_secs(1);
++    {
++        let mut i = casa.inner.borrow_mut();
++        i.visible = true;
++        i.frame_set_at = before;
++        i.pending = Some(Shown {
++            buffer: 1,
++            seq: 1,
++            received: before,
++            answered: false,
++            dropped: false,
++        });
++    }
++    // set_frame must be able to borrow inner even when a pending frame was taken.
++    // No GL texture is needed: the conflicting borrow happens before texture lookup.
++    casa.housekeeping();
++    let i = casa.inner.borrow();
++    assert!(i.pending.is_none());
++    assert!(i.frame_set_at > before);
++}
++
+ #[cfg(test)]
+ mod tests {
+     use super::*;

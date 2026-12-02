@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Andrea Mattera
+[Unit]
+Description=Home Companion Wi-Fi settings socket
+[Socket]
+ListenStream=/run/home-companion-wifi.sock
+SocketUser=home-companion
+SocketGroup=home-companion
+SocketMode=0600
+Accept=yes
+MaxConnections=2
+[Install]
+WantedBy=sockets.target

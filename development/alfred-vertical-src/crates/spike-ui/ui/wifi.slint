@@ -1,0 +1,79 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Andrea Mattera
+import { Theme, Grid } from "design/tokens.slint";
+import { Icons } from "design/icons.slint";
+import { PageHeader, Icon } from "design/components.slint";
+export struct WifiRow { ssid: string, detail: string, active: bool }
+component WifiKey inherits Rectangle {
+    in property <string> label;
+    in property <bool> enabled: true;
+    callback pressed();
+    border-radius: 10px;
+    background: touch.pressed ? Theme.surface-2 : Theme.surface;
+    opacity: root.enabled ? 1 : 0.4;
+    Text { text:root.label; font-size:24px; color:Theme.text; horizontal-alignment:center; vertical-alignment:center; }
+    touch := TouchArea { enabled:root.enabled; clicked => {root.pressed();} }
+}
+export component WifiSettings inherits Rectangle {
+    width:800px; height:1280px;
+    in property <string> clock;
+    in property <[WifiRow]> rows;
+    in property <string> selected;
+    in property <string> password;
+    in property <string> status;
+    in property <bool> busy;
+    in property <bool> italian:true;
+    private property <bool> upper:false;
+    private property <bool> symbols:false;
+    callback back();
+    callback action(string, int);
+    callback edit(string);
+    PageHeader { x:Grid.col-x;y:Grid.header-y;title:"Wi-Fi";clock:root.clock;back=>{root.back();} }
+    Text { x:Grid.col-x;y:126px;width:Grid.col-width;height:80px;text:root.status;font-size:23px;color:Theme.text-2;wrap:word-wrap; }
+    if root.selected == "": Rectangle {
+        Flickable {
+            x:Grid.col-x;y:222px;width:Grid.col-width;height:884px;
+            content-height:max(self.height,root.rows.length * 86px);
+            for row[i] in root.rows: Rectangle {
+                y:i * 86px;width:Grid.col-width;height:84px;
+                background:touch.pressed ? Theme.surface-2 : Theme.bg;
+                Icon {x:4px;y:24px;width:32px;height:32px;source:Icons.wifi-32;color:row.active ? Theme.accent : Theme.text-3;}
+                Text {x:56px;y:8px;width:parent.width - 64px;height:34px;text:row.ssid;font-size:27px;color:Theme.text;overflow:elide;}
+                Text {x:56px;y:46px;width:parent.width - 64px;height:28px;text:row.detail;font-size:20px;color:row.active ? Theme.accent : Theme.text-2;overflow:elide;}
+                Rectangle {y:83px;height:1px;background:Theme.line;}
+                touch:=TouchArea {enabled:!root.busy;clicked=>{root.upper=false;root.symbols=false;root.action("select",i);}}
+            }
+        }
+        WifiKey {x:Grid.col-x;y:1140px;width:Grid.col-width;height:72px;label:root.italian ? "Aggiorna reti" : "Refresh networks";enabled:!root.busy;pressed=>{root.action("scan",0);}}
+    }
+    if root.selected != "": Rectangle {
+        Text {x:Grid.col-x;y:226px;width:Grid.col-width;height:48px;text:root.selected;font-size:32px;color:Theme.accent;overflow:elide;}
+        Text {x:Grid.col-x;y:296px;text:"Password";font-size:23px;color:Theme.text-2;}
+        Rectangle {x:Grid.col-x;y:338px;width:Grid.col-width;height:72px;background:Theme.surface;border-radius:12px;
+            Text {x:20px;width:parent.width - 96px;height:parent.height;text:root.password;font-size:26px;color:Theme.text;vertical-alignment:center;overflow:elide;}
+            WifiKey {x:parent.width - 64px;width:64px;height:72px;label:"×";enabled:!root.busy;pressed=>{root.edit("clear");}}
+        }
+        Text {x:Grid.col-x;y:430px;width:Grid.col-width;height:76px;text:root.italian ? "Lascia vuoto per usare la password salvata o una rete aperta." : "Leave empty to use a saved password or an open network.";font-size:22px;color:Theme.text-3;wrap:word-wrap;}
+        Rectangle {
+            x:48px;y:570px;width:704px;height:464px;
+            for letter[i] in (root.symbols ? ["1","2","3","4","5","6","7","8","9","0"] : ["q","w","e","r","t","y","u","i","o","p"]): WifiKey {
+                x:8px + i * 69px;y:8px;width:64px;height:76px;label:root.upper ? letter.to-uppercase() : letter;enabled:!root.busy;pressed=>{root.edit(root.upper ? letter.to-uppercase() : letter);}
+            }
+            for letter[i] in (root.symbols ? ["!","@","#","$","%","^","&","*","(",")"] : ["a","s","d","f","g","h","j","k","l","'"]): WifiKey {
+                x:8px + i * 69px;y:96px;width:64px;height:76px;label:root.upper ? letter.to-uppercase() : letter;enabled:!root.busy;pressed=>{root.edit(root.upper ? letter.to-uppercase() : letter);}
+            }
+            for letter[i] in (root.symbols ? ["-","_","=","+","[","]","{","}",";",":"] : ["z","x","c","v","b","n","m",",",".","-"]): WifiKey {
+                x:8px + i * 69px;y:184px;width:64px;height:76px;label:root.upper ? letter.to-uppercase() : letter;enabled:!root.busy;pressed=>{root.edit(root.upper ? letter.to-uppercase() : letter);}
+            }
+            for letter[i] in ["/","?","\\","\"","<",">","|","~","`"]: WifiKey {
+                visible:root.symbols;x:8px + i * 69px;y:272px;width:64px;height:68px;label:letter;enabled:!root.busy;pressed=>{root.edit(letter);}
+            }
+            WifiKey {visible:!root.symbols;x:8px;y:272px;width:684px;height:68px;label:root.upper ? (root.italian ? "Minuscole" : "Lowercase") : (root.italian ? "Maiuscole" : "Uppercase");enabled:!root.busy;pressed=>{root.upper=!root.upper;}}
+            WifiKey {x:8px;y:352px;width:146px;height:76px;label:root.symbols ? "ABC" : "123 #+";enabled:!root.busy;pressed=>{root.symbols=!root.symbols;}}
+            WifiKey {x:164px;y:352px;width:356px;height:76px;label:root.italian ? "Spazio" : "Space";enabled:!root.busy;pressed=>{root.edit(" ");}}
+            WifiKey {x:530px;y:352px;width:162px;height:76px;label:"Del";enabled:!root.busy;pressed=>{root.edit("backspace");}}
+        }
+        WifiKey {x:Grid.col-x;y:1100px;width:304px;height:80px;label:root.italian ? "Altra rete" : "Other network";enabled:!root.busy;pressed=>{root.action("cancel",0);}}
+        WifiKey {x:400px;y:1100px;width:336px;height:80px;label:root.italian ? "Connetti" : "Connect";enabled:!root.busy;pressed=>{root.action("connect",0);}}
+    }
+}

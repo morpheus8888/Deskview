@@ -1,0 +1,161 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Andrea Mattera
+import { Theme, Grid } from "design/tokens.slint";
+import { Icons } from "design/icons.slint";
+import { Icon, PageHeader, BareButton, PrimaryButton, GlyphButton } from "design/components.slint";
+export component PodcastDoubleTap inherits TouchArea {
+    private property <int> last-side;
+    callback jump(seconds: int);
+    clear-tap := Timer {
+        interval: 400ms;
+        running: false;
+        triggered => { root.last-side = 0; self.running = false; }
+    }
+    clicked => {
+        let side = root.mouse-x < root.width / 2 ? -15 : 15;
+        if (root.last-side == side) {
+            clear-tap.running = false;
+            root.last-side = 0;
+            root.jump(side);
+        } else {
+            root.last-side = side;
+            clear-tap.running = false;
+            clear-tap.running = true;
+        }
+    }
+}
+
+export component PodcastPosition inherits Rectangle {
+    in property <int> position;
+    in property <int> duration;
+    in property <bool> enabled;
+    in property <string> fallback;
+    in property <string> hint;
+    in property <string> notice;
+    private property <length> inset: 11px;
+    private property <int> displayed: scrub.pressed ? root.at-pointer() : root.position;
+    private property <float> progress: root.duration > 0 ? clamp(root.displayed / root.duration, 0, 1) : 0;
+    callback seek(int);
+
+    pure function at-pointer() -> int {
+        return round(clamp((scrub.mouse-x - root.inset) / (root.width - 2 * root.inset), 0, 1) * root.duration);
+    }
+    pure function clock(seconds: int) -> string {
+        let hours = floor(seconds / 3600);
+        let minutes = floor(mod(seconds, 3600) / 60);
+        let remainder = mod(seconds, 60);
+        return (hours > 0 ? hours + ":" + (minutes < 10 ? "0" : "") : "") + minutes + ":" +
+            (remainder < 10 ? "0" : "") + remainder;
+    }
+
+    if root.duration > 0: Text {
+        x: root.inset; y: 2px; width: 116px; height: 28px;
+        text: root.clock(root.displayed);
+        color: Theme.text; font-size: 22px; font-weight: 600;
+        vertical-alignment: center;
+    }
+    if root.duration > 0: Text {
+        x: root.width - root.inset - 116px; y: 2px; width: 116px; height: 28px;
+        text: root.clock(root.duration);
+        color: Theme.text-2; font-size: 22px;
+        horizontal-alignment: right; vertical-alignment: center;
+    }
+    Text {
+        x: root.duration > 0 ? 132px : root.inset; y: 2px;
+        width: root.width - 2 * self.x; height: 28px;
+        text: root.notice != "" ? root.notice : root.duration > 0 ? root.hint : root.fallback;
+        color: root.notice != "" ? Theme.accent : Theme.text-2;
+        font-size: 17px; horizontal-alignment: center; vertical-alignment: center; overflow: elide;
+    }
+    if root.duration > 0: Rectangle {
+        x: root.inset; y: 46px; width: parent.width - 2 * root.inset;
+        height: 8px; border-radius: 4px; background: Theme.surface-2;
+        Rectangle {
+            x: 0px; y: 0px; width: parent.width * root.progress; height: parent.height;
+            border-radius: 4px; background: Theme.accent;
+        }
+        Rectangle {
+            x: parent.width * root.progress - self.width / 2; y: (parent.height - self.height) / 2;
+            width: 20px; height: 20px; border-radius: 10px;
+            border-width: 2px; border-color: Theme.bg;
+            background: root.enabled || root.notice != "" ? Theme.accent : Theme.text-2;
+        }
+    }
+    scrub := TouchArea {
+        y: 32px; width: 100%; height: parent.height - self.y;
+        enabled: root.enabled && root.duration > 0;
+        pointer-event(event) => {
+            if (event.button == PointerEventButton.left && event.kind == PointerEventKind.up) {
+                root.seek(root.at-pointer());
+            }
+        }
+    }
+}
+
+export component PodcastVideo inherits Rectangle {
+ width:800px;height:1280px;background:Theme.bg;
+ in property <string> title;in property <string> clock;in property <image> frame;
+ in property <string> status;in property <string> timeline;
+ in property <int> position;in property <int> duration;in property <bool> seekable;in property <string> seek-message;in property <bool> audio-only;
+ in property <bool> available;in property <bool> ready;in property <bool> loading;in property <bool> playing;in property <bool> italian;in property <bool> still;
+ in property <int> volume;
+ private property <bool> video-loading: root.loading && !root.audio-only;
+ callback action(string);
+ callback seek(int);
+ PageHeader {x:Grid.col-x;y:Grid.header-y;title:root.audio-only ? (root.italian ? "Podcast audio" : "Audio podcast") : (root.italian ? "Podcast video" : "Video podcast");clock:root.clock;back=>{root.action("back");}}
+ Text {x:Grid.col-x;y:112px;width:Grid.col-width - 140px;height:80px;text:root.title;font-size:29px;color:Theme.text;wrap:word-wrap;overflow:elide;}
+ GlyphButton {x:Grid.col-x + Grid.col-width - 128px;y:108px;icon:Icons.home-44;clicked=>{root.action("home");}}
+ GlyphButton {x:Grid.col-x + Grid.col-width - 64px;y:108px;icon:Icons.close-36;clicked=>{root.action("stop");}}
+ if root.audio-only: PodcastDoubleTap {
+  x:Grid.col-x;y:112px;width:Grid.col-width - 140px;height:80px;enabled:root.seekable;
+  jump(seconds)=>{root.action(seconds<0 ? "backward" : "forward");}
+ }
+ Rectangle {x:Grid.col-x;y:208px;width:Grid.col-width;height:660px;background:root.audio-only ? Theme.surface : #020304;border-radius:12px;clip:true;
+  if root.audio-only: Icon {
+   x:(parent.width - 84px)/2;y:230px;width:84px;height:84px;source:Icons.music-note-48;color:Theme.accent;
+  }
+  if root.audio-only && root.status=="": Text {
+   x:20px;y:340px;width:parent.width - 40px;height:48px;
+   text:root.italian ? "Riproduzione sul Lenovo" : "Playing on this device";
+   color:Theme.text-2;font-size:24px;horizontal-alignment:center;vertical-alignment:center;
+  }
+  if !root.audio-only: Image {width:parent.width;height:parent.height;source:root.frame;image-fit:contain;}
+  PodcastDoubleTap {
+   width:parent.width;height:parent.height;enabled:root.seekable && !root.audio-only;
+   jump(seconds)=>{root.action(seconds<0 ? "backward" : "forward");}
+  }
+  if root.status!="": Rectangle {x:20px;y:250px;width:parent.width - 40px;height:160px;background:Theme.bg.with-alpha(0.9);border-radius:10px;
+   if root.video-loading: Icon {
+    x:(parent.width - self.width) / 2;y:26px;width:36px;height:36px;
+    source:Icons.refresh-44;color:Theme.accent;
+    transform-rotation:root.still ? 0deg : mod(animation-tick() / 1ms, 1400) / 1400 * 360deg;
+   }
+   Text {
+    x:20px;y:root.video-loading ? 74px : 20px;width:parent.width - 40px;
+    height:root.video-loading ? 68px : 120px;text:root.status;
+    font-size:24px;color:Theme.text;wrap:word-wrap;horizontal-alignment:center;vertical-alignment:center;
+   }
+  }
+ }
+ PodcastPosition {
+  x:Grid.col-x;y:874px;width:Grid.col-width;height:74px;
+  position:root.position;duration:root.duration;enabled:root.seekable;
+  fallback:root.timeline;notice:root.seek-message;
+  hint:root.seekable ? (root.audio-only ? (root.italian ? "Doppio tocco sul titolo" : "Double-tap the title")
+     : (root.italian ? "Doppio tocco sull’immagine" : "Double-tap the picture")) : "";
+  seek(seconds)=>{root.seek(seconds);}
+ }
+ if root.ready && !root.seekable && root.seek-message=="": Text {
+  x:Grid.col-x;y:1034px;width:Grid.col-width;height:35px;
+  text:root.italian ? "Posizione non modificabile" : "Seeking is unavailable";
+  color:Theme.text-2;font-size:19px;horizontal-alignment:center;
+ }
+ Rectangle {x:Grid.col-x;y:958px;width:Grid.col-width;height:66px;
+  Rectangle {x:0px;y:0px;width:184px;height:64px;border-radius:12px;background:Theme.surface;Text{text:"−";font-size:30px;color:Theme.text;horizontal-alignment:center;vertical-alignment:center;}TouchArea{clicked=>{root.action("volume-down");}}}
+  Text {x:228px;width:216px;height:64px;text:root.volume+"%";font-size:24px;color:Theme.text-2;horizontal-alignment:center;vertical-alignment:center;}
+  Rectangle {x:488px;y:0px;width:184px;height:64px;border-radius:12px;background:Theme.surface;Text{text:"+";font-size:30px;color:Theme.text;horizontal-alignment:center;vertical-alignment:center;}TouchArea{clicked=>{root.action("volume-up");}}}
+ }
+ BareButton {x:88px;y:Grid.band-y;icon:Icons.skip-previous-48;label:"−15 s";enabled:root.seekable;clicked=>{root.action("backward");}}
+ PrimaryButton {x:320px;y:Grid.band-y;icon:root.playing ? Icons.pause-44 : Icons.play-44;label:!root.ready && !root.loading && root.available ? (root.italian ? "Riprova" : "Retry") : "";enabled:root.available&&!root.loading;clicked=>{root.action("toggle");}}
+ BareButton {x:552px;y:Grid.band-y;icon:Icons.skip-next-48;label:"+15 s";enabled:root.seekable;clicked=>{root.action("forward");}}
+}

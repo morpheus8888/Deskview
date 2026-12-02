@@ -1,0 +1,26 @@
+[Unit]
+Description=ThinkSmart local person and cat confirmation
+After=local-fs.target
+
+[Service]
+User=home-companion
+Group=home-companion
+Environment=PYTHONPATH=/opt/thinksmart-vision/python
+Environment=OPENBLAS_NUM_THREADS=1
+Environment=OMP_NUM_THREADS=2
+ExecStart=/usr/bin/python3 -B /opt/thinksmart-vision/vision_guard.py --models /opt/thinksmart-vision/models --rotation 0 --socket /run/thinksmart-vision/guard.sock
+RuntimeDirectory=thinksmart-vision
+RuntimeDirectoryMode=0700
+Restart=on-failure
+RestartSec=3
+MemoryMax=256M
+CPUQuota=200%
+Nice=10
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+RestrictAddressFamilies=AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

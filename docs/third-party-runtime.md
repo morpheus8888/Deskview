@@ -1,0 +1,284 @@
+# Third-party software in home-companion 0.1.0
+
+home-companion itself is GPL-3.0-or-later (LICENSE); the character Alfred is CC0-1.0 (opt/characters/alfred),
+except the wake and stop word models, whose licences are next to them (opt/characters/alfred/wakeword/LICENSE,
+opt/characters/alfred/stopword/LICENSE-stop and README.md: "basta" and "stop_alfred" were trained with
+synthetic voices that include Piper voices under non-commercial licences).
+
+- opt/lib/libvosk.so: Vosk API 0.3.45 (Alpha Cephei), Apache-2.0 (licenses/Apache-2.0.txt), unmodified
+  official build. The language models install.sh downloads (vosk-model-small-*) are Apache-2.0 too.
+- opt/airplay/uxplay: UxPlay 1.73.7 (https://github.com/FDH2/UxPlay, tag v1.73.7), GPL-3.0 (LICENSE), with
+  source/uxplay-1.73.7-home-companion.patch, built by source/build-uxplay.sh.
+- TensorFlow Lite Micro, microfrontend, FlatBuffers (Apache-2.0) and KISS FFT (BSD-3-Clause) in
+  opt/home-companion (the wake word): licenses/wakeword-THIRD_PARTY.md.
+- femtovg 0.27.0 (in opt/home-companion): MIT OR Apache-2.0, with source/femtovg-0.27.0-rotation.patch.
+- opt/home-companion-web links the system's WPE WebKit (LGPL-2.1/BSD) dynamically; nothing of it is in the bundle.
+
+## Rust crates compiled into the binaries (name version | licence)
+
+- adler2 v2.0.1|0BSD OR MIT OR Apache-2.0
+- allocator-api2 v0.2.21|MIT OR Apache-2.0
+- alsa v0.12.1|Apache-2.0/MIT
+- alsa-sys v0.6.1|MIT
+- annotate-snippets v0.12.17|MIT OR Apache-2.0
+- anstyle v1.0.14|MIT OR Apache-2.0
+- arrayref v0.3.9|BSD-2-Clause
+- arrayvec v0.7.8|MIT OR Apache-2.0
+- audio v0.1.0|GPL-3.0-or-later
+- audio-codec-algorithms v0.8.1|0BSD OR Apache-2.0
+- audioadapter v5.0.0|MIT OR Apache-2.0
+- audioadapter-buffers v5.2.0|MIT OR Apache-2.0
+- audioadapter-sample v5.2.0|MIT OR Apache-2.0
+- base64 v0.23.1|MIT OR Apache-2.0
+- bitflags v2.13.2|MIT OR Apache-2.0
+- brain v0.1.0|GPL-3.0-or-later
+- by_address v1.2.1|MIT OR Apache-2.0
+- bytemuck v1.25.2|Zlib OR Apache-2.0 OR MIT
+- bytemuck_derive v1.12.1|Zlib OR Apache-2.0 OR MIT
+- byteorder-lite v0.1.0|Unlicense OR MIT
+- calloop v0.14.5|MIT
+- cfg-if v1.0.5|MIT OR Apache-2.0
+- character v0.1.0|GPL-3.0-or-later
+- chrono v0.4.45|MIT OR Apache-2.0
+- clru v0.6.3|MIT
+- color_quant v1.1.0|MIT
+- const-field-offset v0.2.1|MIT OR Apache-2.0
+- const-field-offset-macro v0.2.1|MIT OR Apache-2.0
+- convert_case v0.10.0|MIT
+- countme v3.0.1|MIT OR Apache-2.0
+- crc32fast v1.5.4|MIT OR Apache-2.0
+- critical-section v1.2.0|MIT OR Apache-2.0
+- crossbeam-deque v0.8.8|MIT OR Apache-2.0
+- crossbeam-epoch v0.9.21|MIT OR Apache-2.0
+- crossbeam-utils v0.8.23|MIT OR Apache-2.0
+- data-url v0.3.2|MIT OR Apache-2.0
+- derive_more v2.1.1|MIT
+- derive_more-impl v2.1.1|MIT
+- displaydoc v0.2.7|MIT OR Apache-2.0
+- dlib v0.5.3|MIT
+- drm v0.14.1|MIT
+- drm-ffi v0.9.1|MIT
+- drm-fourcc v2.2.0|MIT
+- drm-sys v0.8.1|MIT
+- either v1.19.0|MIT OR Apache-2.0
+- equivalent v1.0.3|Apache-2.0 OR MIT
+- euclid v0.22.14|MIT OR Apache-2.0
+- fallible-iterator v0.3.0|MIT/Apache-2.0
+- fallible-streaming-iterator v0.1.9|MIT/Apache-2.0
+- fdeflate v0.3.7|MIT OR Apache-2.0
+- femtovg v0.27.0|MIT OR Apache-2.0
+- field-offset v0.3.6|MIT OR Apache-2.0
+- fixed_decimal v0.7.3|Unicode-3.0
+- flate2 v1.1.10|MIT OR Apache-2.0
+- float-cmp v0.9.0|MIT
+- fnv v1.0.7|Apache-2.0 / MIT
+- foldhash v0.1.5|Zlib
+- foldhash v0.2.0|Zlib
+- font-types v0.12.7|MIT OR Apache-2.0
+- fontdb v0.24.0|MIT
+- fontique v0.11.1|Apache-2.0 OR MIT
+- form_urlencoded v1.2.2|MIT OR Apache-2.0
+- gbm v0.18.0|MIT
+- gbm-sys v0.4.0|MIT
+- gif v0.14.2|MIT OR Apache-2.0
+- glow v0.18.0|MIT OR Apache-2.0 OR Zlib
+- glutin v0.32.3|Apache-2.0
+- glutin_egl_sys v0.7.1|Apache-2.0
+- harfrust v0.12.0|MIT
+- hashbrown v0.14.5|MIT OR Apache-2.0
+- hashbrown v0.15.5|MIT OR Apache-2.0
+- hashbrown v0.16.1|MIT OR Apache-2.0
+- hashbrown v0.17.1|MIT OR Apache-2.0
+- hashlink v0.10.0|MIT OR Apache-2.0
+- heck v0.5.0|MIT OR Apache-2.0
+- home-companion v0.1.0|GPL-3.0-or-later
+- hound v3.5.1|Apache-2.0
+- htmlparser v0.2.1|MIT OR Apache-2.0
+- i-slint-backend-linuxkms v1.18.1|GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0
+- i-slint-backend-selector v1.18.1|GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0
+- i-slint-common v1.18.1|GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0
+- i-slint-compiler v1.18.1|GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0
+- i-slint-core v1.18.1|GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0
+- i-slint-core-macros v1.18.1|GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0
+- i-slint-renderer-femtovg v1.18.1|GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0
+- i-slint-renderer-software v1.18.1|GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0
+- iana-time-zone v0.1.65|MIT OR Apache-2.0
+- icu_collections v2.4.0|Unicode-3.0
+- icu_decimal v2.4.0|Unicode-3.0
+- icu_decimal_data v2.4.0|Unicode-3.0
+- icu_locale_core v2.4.0|Unicode-3.0
+- icu_locale_fallback v2.4.0|Unicode-3.0
+- icu_locale_fallback_data v2.4.0|Unicode-3.0
+- icu_normalizer v2.4.0|Unicode-3.0
+- icu_normalizer_data v2.4.0|Unicode-3.0
+- icu_properties v2.4.0|Unicode-3.0
+- icu_properties_data v2.4.0|Unicode-3.0
+- icu_provider v2.4.0|Unicode-3.0
+- icu_segmenter v2.4.0|Unicode-3.0
+- icu_segmenter_data v2.4.0|Unicode-3.0
+- idna v1.1.0|MIT OR Apache-2.0
+- idna_adapter v1.2.2|Apache-2.0 OR MIT
+- image v0.25.10|MIT OR Apache-2.0
+- image-webp v0.2.4|MIT OR Apache-2.0
+- imagesize v0.15.0|MIT
+- imgref v1.12.3|CC0-1.0 OR Apache-2.0
+- indexmap v2.14.2|Apache-2.0 OR MIT
+- itertools v0.15.0|MIT OR Apache-2.0
+- itoa v1.0.18|MIT OR Apache-2.0
+- kurbo v0.13.1|Apache-2.0 OR MIT
+- lazy_static v1.5.1|MIT OR Apache-2.0
+- libc v0.2.191|MIT OR Apache-2.0
+- libloading v0.8.9|ISC
+- libm v0.2.16|MIT
+- libsqlite3-sys v0.35.0|MIT
+- linebender_resource_handle v0.1.1|Apache-2.0 OR MIT
+- linux-raw-sys v0.12.1|Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
+- linux-raw-sys v0.4.15|Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
+- linux-raw-sys v0.9.4|Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
+- litemap v0.8.3|Unicode-3.0
+- locale v0.1.0|GPL-3.0-or-later
+- log v0.4.35|MIT OR Apache-2.0
+- lyon_algorithms v1.0.22|MIT OR Apache-2.0
+- lyon_extra v1.1.0|MIT OR Apache-2.0
+- lyon_geom v1.0.20|MIT OR Apache-2.0
+- lyon_path v1.0.19|MIT OR Apache-2.0
+- memchr v2.8.3|Unlicense OR MIT
+- memmap2 v0.9.12|MIT OR Apache-2.0
+- memoffset v0.9.1|MIT
+- miniz_oxide v0.8.9|MIT OR Zlib OR Apache-2.0
+- miniz_oxide v0.9.1|MIT OR Zlib OR Apache-2.0
+- moxcms v0.8.1|BSD-3-Clause OR Apache-2.0
+- natord v1.0.9|MIT
+- nix v0.31.3|MIT
+- num-complex v0.4.6|MIT OR Apache-2.0
+- num-integer v0.1.47|MIT OR Apache-2.0
+- num-traits v0.2.19|MIT OR Apache-2.0
+- num_enum v0.7.6|BSD-3-Clause OR MIT OR Apache-2.0
+- num_enum_derive v0.7.6|BSD-3-Clause OR MIT OR Apache-2.0
+- once_cell v1.21.4|MIT OR Apache-2.0
+- parlance v0.1.1|Apache-2.0 OR MIT
+- parley v0.11.1|Apache-2.0 OR MIT
+- parley_data v0.11.1|Apache-2.0 OR MIT
+- percent-encoding v2.3.2|MIT OR Apache-2.0
+- pico-args v0.5.0|MIT
+- pin-project v1.1.13|Apache-2.0 OR MIT
+- pin-project-internal v1.1.13|Apache-2.0 OR MIT
+- pin-project-lite v0.2.17|Apache-2.0 OR MIT
+- pin-utils v0.1.1|MIT OR Apache-2.0
+- pin-weak v1.1.0|MIT
+- png v0.18.1|MIT OR Apache-2.0
+- polling v3.11.0|Apache-2.0 OR MIT
+- polycool v0.4.0|MIT OR Apache-2.0
+- portable-atomic v1.15.0|Apache-2.0 OR MIT
+- potential_utf v0.1.6|Unicode-3.0
+- primal-check v0.3.4|MIT OR Apache-2.0
+- proc-macro-crate v3.5.0|MIT OR Apache-2.0
+- proc-macro2 v1.0.107|MIT OR Apache-2.0
+- pulldown-cmark v0.13.6|MIT
+- pxfm v0.1.30|BSD-3-Clause OR Apache-2.0
+- qrcodegen v1.8.0|MIT
+- quick-error v2.0.1|MIT/Apache-2.0
+- quote v1.0.47|MIT OR Apache-2.0
+- raw-window-handle v0.6.2|MIT OR Apache-2.0 OR Zlib
+- rayon v1.12.0|MIT OR Apache-2.0
+- rayon-core v1.13.0|MIT OR Apache-2.0
+- read-fonts v0.41.0|MIT OR Apache-2.0
+- realfft v3.5.1|MIT
+- reflex v0.1.0|GPL-3.0-or-later
+- resvg v0.48.1|Apache-2.0 OR MIT
+- rgb v0.8.53|MIT
+- rowan v0.17.0|MIT OR Apache-2.0
+- roxmltree v0.21.2|MIT OR Apache-2.0
+- rspolib v0.1.2|MIT
+- rubato v5.0.1|MIT OR Apache-2.0
+- rusqlite v0.37.0|MIT
+- rustc-hash v1.1.0|Apache-2.0/MIT
+- rustfft v6.4.1|MIT OR Apache-2.0
+- rustix v0.38.44|Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
+- rustix v1.1.6|Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
+- rustversion v1.0.23|MIT OR Apache-2.0
+- scopeguard v1.2.0|MIT OR Apache-2.0
+- serde v1.0.229|MIT OR Apache-2.0
+- serde_core v1.0.229|MIT OR Apache-2.0
+- serde_derive v1.0.229|MIT OR Apache-2.0
+- serde_json v1.0.154|MIT OR Apache-2.0
+- serde_spanned v1.1.2|MIT OR Apache-2.0
+- simd-adler32 v0.3.10|MIT
+- simplecss v0.2.2|Apache-2.0 OR MIT
+- siphasher v1.0.4|MIT OR Apache-2.0
+- skrifa v0.44.0|MIT OR Apache-2.0
+- slab v0.4.12|MIT
+- slint v1.18.1|GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0
+- slint-macros v1.18.1|GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0
+- slotmap v1.1.1|Zlib
+- smallvec v1.16.4|MIT OR Apache-2.0
+- smol_str v0.3.7|MIT OR Apache-2.0
+- snafu v0.8.9|MIT OR Apache-2.0
+- snafu-derive v0.8.9|MIT OR Apache-2.0
+- spin_on v0.1.1|Apache-2.0 OR MIT
+- stable_deref_trait v1.2.1|MIT OR Apache-2.0
+- strength_reduce v0.2.4|MIT OR Apache-2.0
+- strict-num v0.1.1|MIT
+- strum v0.28.0|MIT
+- strum_macros v0.28.0|MIT
+- svgtypes v0.16.1|Apache-2.0 OR MIT
+- swash v0.2.10|Apache-2.0 OR MIT
+- syn v2.0.119|MIT OR Apache-2.0
+- syn v3.0.9|MIT OR Apache-2.0
+- synstructure v0.14.0|MIT
+- sys-locale v0.3.2|MIT OR Apache-2.0
+- taffy v0.10.1|MIT
+- text-size v1.1.1|MIT OR Apache-2.0
+- thiserror v2.0.21|MIT OR Apache-2.0
+- thiserror-impl v2.0.21|MIT OR Apache-2.0
+- tiny-skia v0.12.0|BSD-3-Clause
+- tiny-skia-path v0.12.0|BSD-3-Clause
+- tinystr v0.8.5|Unicode-3.0
+- tinyvec v1.13.3|Zlib OR Apache-2.0 OR MIT
+- toml v1.1.8+spec-1.1.0|MIT OR Apache-2.0
+- toml_datetime v1.1.2+spec-1.1.0|MIT OR Apache-2.0
+- toml_edit v0.25.17+spec-1.1.0|MIT OR Apache-2.0
+- toml_parser v1.1.5+spec-1.1.0|MIT OR Apache-2.0
+- toml_writer v1.1.3+spec-1.1.0|MIT OR Apache-2.0
+- tracing v0.1.44|MIT
+- tracing-core v0.1.36|MIT
+- transpose v0.2.3|MIT OR Apache-2.0
+- typed-index-collections v3.5.0|MIT OR Apache-2.0
+- unicase v2.10.0|MIT OR Apache-2.0
+- unicode-bidi v0.3.18|MIT OR Apache-2.0
+- unicode-ident v1.0.27|(MIT OR Apache-2.0) AND Unicode-3.0
+- unicode-linebreak v0.1.5|Apache-2.0
+- unicode-script v0.5.9|MIT OR Apache-2.0
+- unicode-segmentation v1.13.3|MIT OR Apache-2.0
+- unicode-vo v0.1.0|MIT/Apache-2.0
+- unicode-width v0.2.3|MIT OR Apache-2.0
+- unicode-xid v0.2.6|MIT OR Apache-2.0
+- url v2.5.8|MIT OR Apache-2.0
+- usvg v0.48.1|Apache-2.0 OR MIT
+- utf8_iter v1.1.0|Apache-2.0 OR MIT
+- utf_types v1.0.0|Apache-2.0 OR MIT
+- value-bag v1.14.1|Apache-2.0 OR MIT
+- visibility v0.1.1|Zlib OR MIT OR Apache-2.0
+- vtable v0.5.0|MIT OR Apache-2.0
+- vtable-macro v0.5.0|MIT OR Apache-2.0
+- wakeword v0.1.0|GPL-3.0-or-later
+- webview-proto v0.1.0|GPL-3.0-or-later
+- weezl v0.1.12|MIT OR Apache-2.0
+- windowfunctions v0.1.1|MIT
+- winnow v1.0.4|MIT
+- writeable v0.6.4|Unicode-3.0
+- wyoming v0.1.0|GPL-3.0-or-later
+- xmlwriter v0.1.0|MIT
+- yazi v0.2.2|Apache-2.0 OR MIT
+- yeslogic-fontconfig-sys v6.0.1|MIT
+- yoke v0.8.4|Unicode-3.0
+- yoke-derive v0.8.4|Unicode-3.0
+- zeno v0.3.3|Apache-2.0 OR MIT
+- zerofrom v0.1.8|Unicode-3.0
+- zerofrom-derive v0.1.8|Unicode-3.0
+- zerotrie v0.2.5|Unicode-3.0
+- zerovec v0.11.9|Unicode-3.0
+- zerovec-derive v0.11.7|Unicode-3.0
+- zmij v1.0.23|MIT
+- zune-core v0.5.3|MIT OR Apache-2.0 OR Zlib
+- zune-jpeg v0.5.15|MIT OR Apache-2.0 OR Zlib

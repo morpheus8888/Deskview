@@ -1,0 +1,286 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Andrea Mattera
+
+import { Theme, Grid } from "design/tokens.slint";
+import { PageHeader, SectionTitle } from "design/components.slint";
+
+component FeedButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> enabled: true;
+    in property <bool> accent: false;
+    callback pressed();
+    background: touch.pressed ? Theme.surface-2 : root.accent ? Theme.accent-deep : Theme.surface;
+    border-radius: 10px;
+    opacity: root.enabled ? 1 : 0.45;
+    Text { text:root.label; color:root.accent ? Theme.accent : Theme.text; font-size:21px; horizontal-alignment:center; vertical-alignment:center; }
+    touch := TouchArea { enabled:root.enabled; clicked => { root.pressed(); } }
+}
+
+export component PodcastSources inherits Rectangle {
+    in property <string> clock;
+    in property <bool> italian;
+    in property <[string]> names;
+    in property <[string]> urls;
+    in property <string> status;
+    in property <bool> busy;
+    in property <bool> video-only;
+    in property <bool> music-assistant;
+    in property <bool> local-available;
+    in property <[string]> catalog-names;
+    in property <[string]> catalog-details;
+    in property <[bool]> catalog-enabled;
+    in property <int> catalog-language;
+    in property <int> recent-limit;
+    in property <string> catalog-status;
+    in property <bool> catalog-busy;
+    in property <int> initial-tab: 0;
+    private property <int> tab: root.initial-tab;
+    private property <bool> adding-catalog: false;
+    private property <bool> gpodder: false;
+    private property <bool> form-visible: root.tab == 0 || root.adding-catalog;
+    private property <bool> form-busy: root.adding-catalog ? root.catalog-busy : root.busy;
+    private property <length> form-offset: root.video-only ? 0px : root.adding-catalog ? 190px : 76px;
+    private property <int> catalog-count: root.catalog-names.length;
+    private property <int> previous-catalog-count;
+    changed catalog-count => {
+        if root.catalog-count > root.previous-catalog-count && root.adding-catalog {
+            address.text = "";
+            root.adding-catalog = false;
+        }
+        root.previous-catalog-count = root.catalog-count;
+        root.confirm-index = -1;
+    }
+    private property <bool> keyboard: false;
+    private property <bool> symbols: false;
+    private property <bool> upper: false;
+    private property <int> confirm-index: -1;
+    private property <int> count: root.names.length;
+    private property <int> previous-count;
+    changed count => {
+        if root.count > root.previous-count { address.text = ""; }
+        root.previous-count = root.count;
+        root.confirm-index = -1;
+    }
+    callback back();
+    callback add(string);
+    callback remove(int);
+    callback output(int);
+    callback edit(string, string) -> string;
+    callback add-catalog(string, bool);
+    callback preference(string, int);
+    function open-tab(index: int) {
+        if root.tab != index {
+            root.tab = index;
+            root.adding-catalog = false;
+            root.keyboard = false;
+            root.confirm-index = -1;
+            address.text = "";
+        }
+    }
+    function start-catalog() {
+        root.adding-catalog = true;
+        root.gpodder = false;
+        root.keyboard = false;
+        address.text = "";
+    }
+    function submit() {
+        if root.form-visible && !root.form-busy && address.text != "" {
+            root.keyboard = false;
+            if root.adding-catalog {
+                root.add-catalog(address.text, root.gpodder);
+            } else {
+                root.add(address.text);
+            }
+        }
+    }
+    function type-key(key: string) {
+        address.text = root.edit(address.text, key);
+        address.set-selection-offsets(address.text.character-count, address.text.character-count);
+    }
+
+    PageHeader { x:Grid.col-x; y:Grid.header-y; title:root.video-only ? "RSS video" : "Podcast"; clock:root.clock; back => { root.back(); } }
+    if !root.video-only: Rectangle {
+        x:Grid.col-x; y:117px; width:Grid.col-width; height:58px;
+        for label[index] in [root.italian ? "Feed RSS" : "RSS feeds", root.italian ? "Cataloghi" : "Catalogues", root.italian ? "Preferenze" : "Preferences"]: FeedButton {
+            x:index * 227px; y:0px; width:218px; height:58px;
+            label:label; accent:root.tab == index;
+            pressed => { root.open-tab(index); }
+        }
+    }
+
+    if root.adding-catalog: Rectangle {
+        x:Grid.col-x; y:198px; width:Grid.col-width; height:112px;
+        FeedButton { x:0px; y:0px; width:328px; height:55px; label:"OPML"; accent:!root.gpodder;
+            enabled:!root.catalog-busy; pressed => { root.gpodder = false; } }
+        FeedButton { x:344px; y:0px; width:328px; height:55px; label:"API gPodder"; accent:root.gpodder;
+            enabled:!root.catalog-busy; pressed => { root.gpodder = true; } }
+        Text { y:66px; width:parent.width; height:44px; wrap:word-wrap; font-size:19px; color:Theme.text-2;
+            text:root.gpodder
+                ? (root.italian ? "Indirizzo base di un catalogo gPodder pubblico." : "Base address of a public gPodder catalogue.")
+                : (root.italian ? "Indirizzo di un elenco OPML pubblico di feed RSS." : "Address of a public OPML list of RSS feeds."); }
+    }
+
+    if root.form-visible: SectionTitle { x:Grid.col-x; y:130px + root.form-offset;
+        text:root.adding-catalog ? (root.italian ? "INDIRIZZO DEL CATALOGO" : "CATALOGUE ADDRESS")
+            : root.video-only ? (root.italian ? "AGGIUNGI FEED RSS VIDEO" : "ADD VIDEO RSS FEED")
+            : (root.italian ? "AGGIUNGI FEED RSS" : "ADD RSS FEED"); }
+    Rectangle {
+        x:Grid.col-x; y:175px + root.form-offset; visible:root.form-visible; width:Grid.col-width; height:66px;
+        background:Theme.surface; border-radius:10px; border-width:1px;
+        border-color:address.has-focus ? Theme.accent : Theme.line;
+        Rectangle {
+            x:16px; y:0px; width:parent.width - 32px; height:parent.height; clip:true;
+            Text { x:0px; y:0px; height:parent.height; vertical-alignment:center; text:"https://"; color:Theme.text-3; font-size:23px; visible:address.text == ""; }
+            address := TextInput {
+                private property <length> scroll-x;
+                x:min(0px, max(parent.width - self.width - 2px, self.scroll-x));
+                y:0px; width:max(parent.width - 2px, self.preferred-width); height:parent.height;
+                font-size:23px; single-line:true; read-only:root.form-busy;
+                color:Theme.text; vertical-alignment:center;
+                accepted => { root.submit(); }
+                cursor-position-changed(position) => {
+                    if position.x + self.scroll-x < 0px { self.scroll-x = -position.x; }
+                    else if position.x + self.scroll-x > parent.width - 2px {
+                        self.scroll-x = parent.width - 2px - position.x;
+                    }
+                }
+            }
+        }
+    }
+    if root.form-visible: FeedButton { x:Grid.col-x; y:255px + root.form-offset; width:216px; height:60px; label:root.italian ? "Tastiera" : "Keyboard"; enabled:!root.form-busy;
+        pressed => { root.keyboard = !root.keyboard; }
+    }
+    if root.form-visible: FeedButton { x:Grid.col-x + 230px; y:255px + root.form-offset; width:165px; height:60px; label:root.italian ? "Svuota" : "Clear"; enabled:!root.form-busy && address.text != "";
+        pressed => { address.text = ""; }
+    }
+    if root.form-visible: FeedButton { x:Grid.col-x + 410px; y:255px + root.form-offset; width:Grid.col-width - 410px; height:60px; accent:true;
+        label:root.italian ? "Aggiungi" : "Add feed"; enabled:!root.form-busy && address.text != ""; pressed => { root.submit(); }
+    }
+    if root.form-visible: Text { x:Grid.col-x; y:332px + root.form-offset; width:Grid.col-width; height:56px; wrap:word-wrap; font-size:20px; color:Theme.text-2; text:root.adding-catalog ? root.catalog-status : root.status; }
+    if root.tab == 2: Rectangle {
+        x:Grid.col-x; y:224px; width:Grid.col-width; height:268px;
+        SectionTitle { y:0px; width:parent.width; text:root.italian ? "LINGUA DEL CATALOGO GENERALE" : "GENERAL CATALOGUE LANGUAGE"; }
+        for label[index] in (root.italian ? ["Italiano", "Inglese", "Tutte"] : ["Italian", "English", "All"]): FeedButton {
+            x:index * 227px; y:42px; width:218px; height:58px; label:label; accent:root.catalog-language == index;
+            pressed => { root.preference("podcast-language", index); }
+        }
+        SectionTitle { y:157px; width:parent.width; text:root.italian ? "NUMERO DI EPISODI IN ULTIME USCITE" : "EPISODES IN LATEST RELEASES"; }
+        for limit[index] in [10, 24, 40]: FeedButton {
+            x:index * 227px; y:199px; width:218px; height:58px; label:limit; accent:root.recent-limit == limit;
+            pressed => { root.preference("podcast-recent-limit", limit); }
+        }
+        Text { y:480px; width:parent.width; height:50px; wrap:word-wrap; font-size:20px; color:Theme.text-2;
+            text:root.catalog-status != "" ? root.catalog-status : root.status; }
+    }
+    if root.tab == 2: Rectangle {
+        x:Grid.col-x; y:538px; width:Grid.col-width; height:125px;
+        SectionTitle { x:0px; y:0px; width:parent.width; text:root.italian ? "USCITA AUDIO" : "AUDIO OUTPUT"; }
+        FeedButton {
+            x:0px; y:43px; width:328px; height:58px;
+            label:root.italian ? "Questo dispositivo" : "This device";
+            accent:!root.music-assistant; pressed => { root.output(0); }
+        }
+        FeedButton {
+            x:344px; y:43px; width:328px; height:58px;
+            label:"Music Assistant"; accent:root.music-assistant;
+            pressed => { root.output(1); }
+        }
+        if !root.local-available: Text {
+            x:0px; y:106px; width:parent.width; height:26px;
+            text:root.italian ? "Audio locale non disponibile · si usa Music Assistant" : "Local audio unavailable · using Music Assistant";
+            color:Theme.text-2; font-size:18px;
+        }
+    }
+    if root.tab == 0 && !root.keyboard && !root.video-only: Rectangle {
+        x:Grid.col-x; y:480px; width:Grid.col-width; height:parent.height - 505px;
+        SectionTitle { x:0px; y:0px; width:parent.width; text:root.italian ? "FEED SALVATI" : "SAVED FEEDS"; }
+        Text { x:0px; y:50px; width:parent.width; text:root.italian ? "Nessuna sorgente salvata." : "No saved sources."; color:Theme.text-2; font-size:22px; visible:root.names.length == 0; }
+        Flickable {
+            x:0px; y:45px; width:parent.width; height:parent.height - 45px;
+            content-height:max(self.height,root.names.length * 94px);
+            for name[index] in root.names: Rectangle {
+                y:index * 94px; width:Grid.col-width; height:92px;
+                Text { x:4px; y:10px; width:parent.width - 230px; height:30px; text:name; font-size:25px; color:Theme.text; overflow:elide; }
+                Text { x:4px; y:46px; width:parent.width - 230px; height:26px; text:root.urls[index]; font-size:18px; color:Theme.text-2; overflow:elide; }
+                FeedButton {
+                    x:parent.width - 210px; y:12px; width:208px; height:62px;
+                    enabled:!root.busy;
+                    label:root.confirm-index == index ? (root.italian ? "Conferma rimozione" : "Confirm removal") : (root.italian ? "Rimuovi" : "Remove");
+                    pressed => {
+                        if root.confirm-index == index { root.confirm-index = -1; root.remove(index); }
+                        else { root.confirm-index = index; }
+                    }
+                }
+                Rectangle { y:91px; height:1px; background:Theme.line; }
+            }
+        }
+    }
+    if root.tab == 1 && !root.adding-catalog: Rectangle {
+        x:Grid.col-x; y:205px; width:Grid.col-width; height:parent.height - 235px;
+        SectionTitle { y:0px; width:parent.width; text:root.italian ? "CATALOGHI DI RICERCA" : "SEARCH CATALOGUES"; }
+        FeedButton {
+            x:368px; y:0px; width:304px; height:56px;
+            label:root.italian ? "Aggiungi catalogo" : "Add catalogue";
+            accent:true; enabled:!root.catalog-busy;
+            pressed => { root.start-catalog(); }
+        }
+        Text { y:74px; width:parent.width; height:48px; wrap:word-wrap; font-size:20px; color:Theme.text-2;
+            text:root.catalog-status != "" ? root.catalog-status : (root.italian
+                ? "Scegli quali cataloghi il dispositivo consulta quando cerchi."
+                : "Choose which catalogues the device checks when you search."); }
+        Flickable {
+            y:132px; width:parent.width; height:parent.height - 132px;
+            content-height:max(self.height, root.catalog-names.length * 94px);
+            for name[index] in root.catalog-names: Rectangle {
+                y:index * 94px; width:Grid.col-width; height:92px;
+                Text { x:4px; y:10px; width:parent.width - (index < 4 ? 164px : 300px); height:31px;
+                    text:name; font-size:25px; color:Theme.text; overflow:elide; }
+                Text { x:4px; y:46px; width:parent.width - (index < 4 ? 164px : 300px); height:26px;
+                    text:root.catalog-details[index]; font-size:18px; color:Theme.text-2; overflow:elide; }
+                FeedButton {
+                    x:parent.width - (index < 4 ? 144px : 282px); y:16px; width:136px; height:56px;
+                    label:root.catalog-enabled[index] ? (root.italian ? "Attivo" : "On") : (root.italian ? "Disattivo" : "Off");
+                    accent:root.catalog-enabled[index]; enabled:!root.catalog-busy;
+                    pressed => { root.preference("podcast-catalog-toggle", index); }
+                }
+                if index >= 4: FeedButton {
+                    x:parent.width - 136px; y:16px; width:128px; height:56px;
+                    label:root.confirm-index == index ? (root.italian ? "Conferma" : "Confirm") : (root.italian ? "Rimuovi" : "Remove");
+                    enabled:!root.catalog-busy;
+                    pressed => {
+                        if root.confirm-index == index {
+                            root.confirm-index = -1;
+                            root.preference("podcast-catalog-remove", index - 4);
+                        } else { root.confirm-index = index; }
+                    }
+                }
+                Rectangle { y:91px; width:parent.width; height:1px; background:Theme.line; }
+            }
+        }
+    }
+    if root.adding-catalog && !root.keyboard: FeedButton {
+        x:Grid.col-x; y:600px; width:212px; height:58px;
+        label:root.italian ? "Annulla" : "Cancel"; enabled:!root.catalog-busy;
+        pressed => { root.adding-catalog = false; address.text = ""; }
+    }
+    if root.keyboard && root.form-visible: Rectangle {
+        x:Grid.col-x; y:435px + root.form-offset; width:Grid.col-width; height:406px;
+        for key[index] in (root.symbols ?
+            ["1","2","3","4","5","6","7","8","9","0","_","=","+","~","%","&","?","#","@","!","$","(",")","*","[","]",",",";","'","-"] :
+            ["q","w","e","r","t","y","u","i","o","p","a","s","d","f","g","h","j","k","l","-","z","x","c","v","b","n","m",":","/","."]): FeedButton {
+            x:mod(index,10) * 67px; y:floor(index / 10) * 78px; width:62px; height:68px;
+            label:root.upper ? key.to-uppercase() : key;
+            pressed => { root.type-key(self.label); }
+        }
+        FeedButton { x:0px; y:234px; width:126px; height:68px; label:root.symbols ? "ABC" : "123 #+";
+            pressed => { root.symbols = !root.symbols; }
+        }
+        FeedButton { x:134px; y:234px; width:126px; height:68px; label:root.upper ? "abc" : "ABC";
+            pressed => { root.upper = !root.upper; }
+        }
+        FeedButton { x:268px; y:234px; width:193px; height:68px; label:"https://";
+            pressed => { if address.text == "" { root.type-key("https://"); } }
+        }
+        FeedButton { x:469px; y:234px; width:198px; height:68px; label:"⌫"; pressed => { root.type-key("backspace"); } }
+    }
+}

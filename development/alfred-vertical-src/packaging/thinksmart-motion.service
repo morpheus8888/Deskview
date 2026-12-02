@@ -1,0 +1,25 @@
+[Unit]
+Description=ThinkSmart onboard camera motion statistics
+After=systemd-udev-settle.service
+
+[Service]
+User=home-companion
+SupplementaryGroups=video input
+ExecStart=/usr/local/libexec/thinksmart-motion /run/thinksmart-motion/state.json
+Restart=always
+RestartSec=3
+RuntimeDirectory=thinksmart-motion
+RuntimeDirectoryMode=0755
+UMask=0022
+MemoryMax=96M
+CPUQuota=15%
+Nice=10
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/run/thinksmart-motion
+TimeoutStopSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,118 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Andrea Mattera
+// Original skin artwork and definitions: Copyright (c) 2026 maxhayim, MIT (LICENSE-RetroDeck).
+export struct RetroSkin {id:string,name:string,era:string,ink:color,reflective:bool,lcd-ink:color,panel-day:color,panel-night:color,print-color:color,print-night:color,has-knob:bool}
+export global RetroDeck {out property <[RetroSkin]> skins: [
+{print-night:#d2c7b7,id:"chrome65",name:"Chrome 1965",era:"1960s",ink:#d6e4ff,reflective:false,lcd-ink:#d6e4ff,panel-day:#ffa81e,panel-night:#ffa81e,print-color:#f0e8dc,has-knob:true},
+{print-night:#d2c7b7,id:"chrome65m",name:"Chrome 1965 Modern",era:"1960s",ink:#d6e4ff,reflective:false,lcd-ink:#d6e4ff,panel-day:#ffa81e,panel-night:#ffa81e,print-color:#f0e8dc,has-knob:true},
+{print-night:#d2c7b7,id:"b110factory71",name:"B110 Factory 1971",era:"1970s",ink:#ffd08a,reflective:false,lcd-ink:#ffd08a,panel-day:#ffa81e,panel-night:#ffa81e,print-color:#e6e8eb,has-knob:true},
+{print-night:#d2c7b7,id:"b110factory71m",name:"B110 Factory 1971 Modern",era:"1970s",ink:#d4f2dc,reflective:false,lcd-ink:#d4f2dc,panel-day:#ffa81e,panel-night:#ffa81e,print-color:#e6e8eb,has-knob:true},
+{print-night:#d2c7b7,id:"amber21",name:"Amber Glow 1982",era:"1980s",ink:#ff3424,reflective:false,lcd-ink:#ff3424,panel-day:#ffa81e,panel-night:#ffa81e,print-color:#f07a28,has-knob:true},
+{print-night:#d2c7b7,id:"heritage23",name:"Heritage 1983",era:"1980s",ink:#ff6a1e,reflective:false,lcd-ink:#ff6a1e,panel-day:#ffa81e,panel-night:#ffa81e,print-color:#d8dce0,has-knob:true},
+{print-night:#d2c7b7,id:"hifi84",name:"Hi-Fi 1984",era:"1980s",ink:#ffa81e,reflective:false,lcd-ink:#ffa81e,panel-day:#ffa81e,panel-night:#ffa81e,print-color:#c2ac82,has-knob:true},
+{print-night:#d2c7b7,id:"classic85",name:"Classic 1985",era:"1980s",ink:#ffa81e,reflective:false,lcd-ink:#ffa81e,panel-day:#ffa81e,panel-night:#ffa81e,print-color:#f0e8dc,has-knob:true},
+{print-night:#d2c7b7,id:"dab22",name:"Split Tone 1986",era:"1980s",ink:#ffa62e,reflective:false,lcd-ink:#ffa62e,panel-day:#ffa81e,panel-night:#ffa81e,print-color:#f09a3a,has-knob:true},
+{print-night:#d2c7b7,id:"tape87",name:"Tape Deck 1987",era:"1980s",ink:#86f25e,reflective:true,lcd-ink:#141b18,panel-day:#6f7a5e,panel-night:#86f25e,print-color:#c9cdd2,has-knob:true},
+{print-night:#d2c7b7,id:"cd20",name:"Matte CD 1988",era:"1980s",ink:#f2f4f6,reflective:false,lcd-ink:#f2f4f6,panel-day:#ffa81e,panel-night:#ffa81e,print-color:#f0e8dc,has-knob:true},
+{print-night:#d2c7b7,id:"digital96",name:"Digital 1996",era:"1990s",ink:#ffa81e,reflective:false,lcd-ink:#ffa81e,panel-day:#ffa81e,panel-night:#ffa81e,print-color:#9aa0a8,has-knob:true},
+{print-night:#d2c7b7,id:"detach98",name:"Detachable 1998",era:"1990s",ink:#ffa81e,reflective:false,lcd-ink:#ffa81e,panel-day:#ffa81e,panel-night:#ffa81e,print-color:#9da4ae,has-knob:true},
+{print-night:#d2c7b7,id:"bt16",name:"Bluetooth 2016",era:"2010s",ink:#4a86ff,reflective:false,lcd-ink:#4a86ff,panel-day:#ffa81e,panel-night:#ffa81e,print-color:#c8ccd2,has-knob:true},
+{print-night:#d2c7b7,id:"red19",name:"Red Line 2019",era:"2010s",ink:#ff2e22,reflective:false,lcd-ink:#ff2e22,panel-day:#ffa81e,panel-night:#ffa81e,print-color:#f0e8dc,has-knob:true},
+{print-night:#d2c7b7,id:"eqstack89",name:"EQ Stack 1989",era:"1980s",ink:#ff9a3c,reflective:false,lcd-ink:#ff9a3c,panel-day:#ffa81e,panel-night:#ffa81e,print-color:#f0e8dc,has-knob:false},
+{print-night:#d2c7b7,id:"z32factory90",name:"Z32 Factory 1990",era:"1990s",ink:#8ec8e4,reflective:false,lcd-ink:#8ec8e4,panel-day:#ffa81e,panel-night:#ffa81e,print-color:#b4b9c0,has-knob:true},
+{print-night:#d2c7b7,id:"level91",name:"Level Meter 1991",era:"1990s",ink:#ffa040,reflective:false,lcd-ink:#ffa040,panel-day:#ffa81e,panel-night:#ffa81e,print-color:#a8adb4,has-knob:false},
+{print-night:#d2c7b7,id:"trio93",name:"Trio Stack 1993",era:"1990s",ink:#6cf29a,reflective:false,lcd-ink:#6cf29a,panel-day:#ffa81e,panel-night:#ffa81e,print-color:#b4b9c0,has-knob:false},
+{print-night:#d2c7b7,id:"a80factory94",name:"A80 Factory 1994",era:"1990s",ink:#a6d83a,reflective:true,lcd-ink:#141b18,panel-day:#7a7762,panel-night:#a6d83a,print-color:#c9cdd2,has-knob:true},
+{print-night:#d2c7b7,id:"spectrum97",name:"Spectrum 1997",era:"1990s",ink:#d8e6ff,reflective:false,lcd-ink:#d8e6ff,panel-day:#ffa81e,panel-night:#ffa81e,print-color:#121416,has-knob:true},
+{print-night:#d2c7b7,id:"r34factory99",name:"R34 Factory 1999",era:"1990s",ink:#ffa63a,reflective:true,lcd-ink:#141b18,panel-day:#9a9e70,panel-night:#ffa63a,print-color:#e6e8ea,has-knob:true},
+{print-night:#d2c7b7,id:"multi2000",name:"Multi Control 2000",era:"2000s",ink:#5cc8ff,reflective:false,lcd-ink:#5cc8ff,panel-day:#ffa81e,panel-night:#ffa81e,print-color:#e0a040,has-knob:false},
+{print-night:#d2c7b7,id:"twin01",name:"Twin Dial 2001",era:"2000s",ink:#5cff52,reflective:false,lcd-ink:#5cff52,panel-day:#ffa81e,panel-night:#ffa81e,print-color:#f0e8dc,has-knob:false},
+{print-night:#d2c7b7,id:"rainbow02",name:"Rainbow 2002",era:"2000s",ink:#a8e8ff,reflective:false,lcd-ink:#a8e8ff,panel-day:#ffa81e,panel-night:#ffa81e,print-color:#121416,has-knob:false},
+{print-night:#d2c7b7,id:"matrix04",name:"Blue Matrix 2004",era:"2000s",ink:#8cdcff,reflective:false,lcd-ink:#8cdcff,panel-day:#ffa81e,panel-night:#ffa81e,print-color:#c8ccd2,has-knob:true},
+{print-night:#d2c7b7,id:"n70factory05",name:"N70 Factory 2005",era:"2000s",ink:#7fd06a,reflective:true,lcd-ink:#141b18,panel-day:#77806c,panel-night:#7fd06a,print-color:#d8dadc,has-knob:true},
+{print-night:#d2c7b7,id:"e150factory08",name:"E150 Factory 2008",era:"2000s",ink:#ffa444,reflective:true,lcd-ink:#141b18,panel-day:#9c9776,panel-night:#ffa444,print-color:#e2e4e6,has-knob:true},
+{print-night:#d2c7b7,id:"s35factory08",name:"S35 Factory 2008",era:"2000s",ink:#ff8a2a,reflective:false,lcd-ink:#ff8a2a,panel-day:#ffa81e,panel-night:#ffa81e,print-color:#e4e6e8,has-knob:true},
+{print-night:#d2c7b7,id:"resfactory08",name:"RES Factory 2008",era:"2000s",ink:#4fd6c8,reflective:false,lcd-ink:#4fd6c8,panel-day:#ffa81e,panel-night:#ffa81e,print-color:#e4e6e8,has-knob:true},
+{print-night:#d2c7b7,id:"xp90factory09",name:"XP90 Factory 2009",era:"2000s",ink:#b4e27a,reflective:true,lcd-ink:#141b18,panel-day:#9db08a,panel-night:#b4e27a,print-color:#e8eaec,has-knob:true},
+{print-night:#d2c7b7,id:"n70factory11",name:"N70 Factory 2011",era:"2010s",ink:#ffa81e,reflective:false,lcd-ink:#ffa81e,panel-day:#ffa81e,panel-night:#ffa81e,print-color:#e4e6e8,has-knob:true},
+{print-night:#d2c7b7,id:"n70factory12",name:"N70 Factory 2012",era:"2010s",ink:#ffa81e,reflective:false,lcd-ink:#ffa81e,panel-day:#ffa81e,panel-night:#ffa81e,print-color:#dde2e8,has-knob:true},
+{print-night:#d2c7b7,id:"cp13",name:"CP 2013",era:"2010s",ink:#ffffff,reflective:false,lcd-ink:#ffffff,panel-day:#ffa81e,panel-night:#ffa81e,print-color:#e8eaec,has-knob:false},
+{print-night:#d2c7b7,id:"modern",name:"Modern Glass",era:"2020s",ink:#ffa81e,reflective:false,lcd-ink:#ffa81e,panel-day:#ffa81e,panel-night:#ffa81e,print-color:#8c96a8,has-knob:false}
+];
+    public pure function atlas(idx:int,night:bool,pressed:bool)->image {
+        if(idx==0){ return night ? (pressed ? @image-url("chrome65/night-pressed.png") : @image-url("chrome65/night.png")) : (pressed ? @image-url("chrome65/day-pressed.png") : @image-url("chrome65/day.png")); }
+        if(idx==1){ return night ? (pressed ? @image-url("chrome65m/night-pressed.png") : @image-url("chrome65m/night.png")) : (pressed ? @image-url("chrome65m/day-pressed.png") : @image-url("chrome65m/day.png")); }
+        if(idx==2){ return night ? (pressed ? @image-url("b110factory71/night-pressed.png") : @image-url("b110factory71/night.png")) : (pressed ? @image-url("b110factory71/day-pressed.png") : @image-url("b110factory71/day.png")); }
+        if(idx==3){ return night ? (pressed ? @image-url("b110factory71m/night-pressed.png") : @image-url("b110factory71m/night.png")) : (pressed ? @image-url("b110factory71m/day-pressed.png") : @image-url("b110factory71m/day.png")); }
+        if(idx==4){ return night ? (pressed ? @image-url("amber21/night-pressed.png") : @image-url("amber21/night.png")) : (pressed ? @image-url("amber21/day-pressed.png") : @image-url("amber21/day.png")); }
+        if(idx==5){ return night ? (pressed ? @image-url("heritage23/night-pressed.png") : @image-url("heritage23/night.png")) : (pressed ? @image-url("heritage23/day-pressed.png") : @image-url("heritage23/day.png")); }
+        if(idx==6){ return night ? (pressed ? @image-url("hifi84/night-pressed.png") : @image-url("hifi84/night.png")) : (pressed ? @image-url("hifi84/day-pressed.png") : @image-url("hifi84/day.png")); }
+        if(idx==7){ return night ? (pressed ? @image-url("classic85/night-pressed.png") : @image-url("classic85/night.png")) : (pressed ? @image-url("classic85/day-pressed.png") : @image-url("classic85/day.png")); }
+        if(idx==8){ return night ? (pressed ? @image-url("dab22/night-pressed.png") : @image-url("dab22/night.png")) : (pressed ? @image-url("dab22/day-pressed.png") : @image-url("dab22/day.png")); }
+        if(idx==9){ return night ? (pressed ? @image-url("tape87/night-pressed.png") : @image-url("tape87/night.png")) : (pressed ? @image-url("tape87/day-pressed.png") : @image-url("tape87/day.png")); }
+        if(idx==10){ return night ? (pressed ? @image-url("cd20/night-pressed.png") : @image-url("cd20/night.png")) : (pressed ? @image-url("cd20/day-pressed.png") : @image-url("cd20/day.png")); }
+        if(idx==11){ return night ? (pressed ? @image-url("digital96/night-pressed.png") : @image-url("digital96/night.png")) : (pressed ? @image-url("digital96/day-pressed.png") : @image-url("digital96/day.png")); }
+        if(idx==12){ return night ? (pressed ? @image-url("detach98/night-pressed.png") : @image-url("detach98/night.png")) : (pressed ? @image-url("detach98/day-pressed.png") : @image-url("detach98/day.png")); }
+        if(idx==13){ return night ? (pressed ? @image-url("bt16/night-pressed.png") : @image-url("bt16/night.png")) : (pressed ? @image-url("bt16/day-pressed.png") : @image-url("bt16/day.png")); }
+        if(idx==14){ return night ? (pressed ? @image-url("red19/night-pressed.png") : @image-url("red19/night.png")) : (pressed ? @image-url("red19/day-pressed.png") : @image-url("red19/day.png")); }
+        if(idx==15){ return night ? (pressed ? @image-url("eqstack89/night-pressed.png") : @image-url("eqstack89/night.png")) : (pressed ? @image-url("eqstack89/day-pressed.png") : @image-url("eqstack89/day.png")); }
+        if(idx==16){ return night ? (pressed ? @image-url("z32factory90/night-pressed.png") : @image-url("z32factory90/night.png")) : (pressed ? @image-url("z32factory90/day-pressed.png") : @image-url("z32factory90/day.png")); }
+        if(idx==17){ return night ? (pressed ? @image-url("level91/night-pressed.png") : @image-url("level91/night.png")) : (pressed ? @image-url("level91/day-pressed.png") : @image-url("level91/day.png")); }
+        if(idx==18){ return night ? (pressed ? @image-url("trio93/night-pressed.png") : @image-url("trio93/night.png")) : (pressed ? @image-url("trio93/day-pressed.png") : @image-url("trio93/day.png")); }
+        if(idx==19){ return night ? (pressed ? @image-url("a80factory94/night-pressed.png") : @image-url("a80factory94/night.png")) : (pressed ? @image-url("a80factory94/day-pressed.png") : @image-url("a80factory94/day.png")); }
+        if(idx==20){ return night ? (pressed ? @image-url("spectrum97/night-pressed.png") : @image-url("spectrum97/night.png")) : (pressed ? @image-url("spectrum97/day-pressed.png") : @image-url("spectrum97/day.png")); }
+        if(idx==21){ return night ? (pressed ? @image-url("r34factory99/night-pressed.png") : @image-url("r34factory99/night.png")) : (pressed ? @image-url("r34factory99/day-pressed.png") : @image-url("r34factory99/day.png")); }
+        if(idx==22){ return night ? (pressed ? @image-url("multi2000/night-pressed.png") : @image-url("multi2000/night.png")) : (pressed ? @image-url("multi2000/day-pressed.png") : @image-url("multi2000/day.png")); }
+        if(idx==23){ return night ? (pressed ? @image-url("twin01/night-pressed.png") : @image-url("twin01/night.png")) : (pressed ? @image-url("twin01/day-pressed.png") : @image-url("twin01/day.png")); }
+        if(idx==24){ return night ? (pressed ? @image-url("rainbow02/night-pressed.png") : @image-url("rainbow02/night.png")) : (pressed ? @image-url("rainbow02/day-pressed.png") : @image-url("rainbow02/day.png")); }
+        if(idx==25){ return night ? (pressed ? @image-url("matrix04/night-pressed.png") : @image-url("matrix04/night.png")) : (pressed ? @image-url("matrix04/day-pressed.png") : @image-url("matrix04/day.png")); }
+        if(idx==26){ return night ? (pressed ? @image-url("n70factory05/night-pressed.png") : @image-url("n70factory05/night.png")) : (pressed ? @image-url("n70factory05/day-pressed.png") : @image-url("n70factory05/day.png")); }
+        if(idx==27){ return night ? (pressed ? @image-url("e150factory08/night-pressed.png") : @image-url("e150factory08/night.png")) : (pressed ? @image-url("e150factory08/day-pressed.png") : @image-url("e150factory08/day.png")); }
+        if(idx==28){ return night ? (pressed ? @image-url("s35factory08/night-pressed.png") : @image-url("s35factory08/night.png")) : (pressed ? @image-url("s35factory08/day-pressed.png") : @image-url("s35factory08/day.png")); }
+        if(idx==29){ return night ? (pressed ? @image-url("resfactory08/night-pressed.png") : @image-url("resfactory08/night.png")) : (pressed ? @image-url("resfactory08/day-pressed.png") : @image-url("resfactory08/day.png")); }
+        if(idx==30){ return night ? (pressed ? @image-url("xp90factory09/night-pressed.png") : @image-url("xp90factory09/night.png")) : (pressed ? @image-url("xp90factory09/day-pressed.png") : @image-url("xp90factory09/day.png")); }
+        if(idx==31){ return night ? (pressed ? @image-url("n70factory11/night-pressed.png") : @image-url("n70factory11/night.png")) : (pressed ? @image-url("n70factory11/day-pressed.png") : @image-url("n70factory11/day.png")); }
+        if(idx==32){ return night ? (pressed ? @image-url("n70factory12/night-pressed.png") : @image-url("n70factory12/night.png")) : (pressed ? @image-url("n70factory12/day-pressed.png") : @image-url("n70factory12/day.png")); }
+        if(idx==33){ return night ? (pressed ? @image-url("cp13/night-pressed.png") : @image-url("cp13/night.png")) : (pressed ? @image-url("cp13/day-pressed.png") : @image-url("cp13/day.png")); }
+        if(idx==34){ return night ? (pressed ? @image-url("modern/night-pressed.png") : @image-url("modern/night.png")) : (pressed ? @image-url("modern/day-pressed.png") : @image-url("modern/day.png")); }
+        return @image-url("classic85/day.png");
+    }
+    public pure function preview(idx:int,night:bool)->image {
+        if(idx==0){ return night ? @image-url("chrome65/preview-night.png") : @image-url("chrome65/preview-day.png"); }
+        if(idx==1){ return night ? @image-url("chrome65m/preview-night.png") : @image-url("chrome65m/preview-day.png"); }
+        if(idx==2){ return night ? @image-url("b110factory71/preview-night.png") : @image-url("b110factory71/preview-day.png"); }
+        if(idx==3){ return night ? @image-url("b110factory71m/preview-night.png") : @image-url("b110factory71m/preview-day.png"); }
+        if(idx==4){ return night ? @image-url("amber21/preview-night.png") : @image-url("amber21/preview-day.png"); }
+        if(idx==5){ return night ? @image-url("heritage23/preview-night.png") : @image-url("heritage23/preview-day.png"); }
+        if(idx==6){ return night ? @image-url("hifi84/preview-night.png") : @image-url("hifi84/preview-day.png"); }
+        if(idx==7){ return night ? @image-url("classic85/preview-night.png") : @image-url("classic85/preview-day.png"); }
+        if(idx==8){ return night ? @image-url("dab22/preview-night.png") : @image-url("dab22/preview-day.png"); }
+        if(idx==9){ return night ? @image-url("tape87/preview-night.png") : @image-url("tape87/preview-day.png"); }
+        if(idx==10){ return night ? @image-url("cd20/preview-night.png") : @image-url("cd20/preview-day.png"); }
+        if(idx==11){ return night ? @image-url("digital96/preview-night.png") : @image-url("digital96/preview-day.png"); }
+        if(idx==12){ return night ? @image-url("detach98/preview-night.png") : @image-url("detach98/preview-day.png"); }
+        if(idx==13){ return night ? @image-url("bt16/preview-night.png") : @image-url("bt16/preview-day.png"); }
+        if(idx==14){ return night ? @image-url("red19/preview-night.png") : @image-url("red19/preview-day.png"); }
+        if(idx==15){ return night ? @image-url("eqstack89/preview-night.png") : @image-url("eqstack89/preview-day.png"); }
+        if(idx==16){ return night ? @image-url("z32factory90/preview-night.png") : @image-url("z32factory90/preview-day.png"); }
+        if(idx==17){ return night ? @image-url("level91/preview-night.png") : @image-url("level91/preview-day.png"); }
+        if(idx==18){ return night ? @image-url("trio93/preview-night.png") : @image-url("trio93/preview-day.png"); }
+        if(idx==19){ return night ? @image-url("a80factory94/preview-night.png") : @image-url("a80factory94/preview-day.png"); }
+        if(idx==20){ return night ? @image-url("spectrum97/preview-night.png") : @image-url("spectrum97/preview-day.png"); }
+        if(idx==21){ return night ? @image-url("r34factory99/preview-night.png") : @image-url("r34factory99/preview-day.png"); }
+        if(idx==22){ return night ? @image-url("multi2000/preview-night.png") : @image-url("multi2000/preview-day.png"); }
+        if(idx==23){ return night ? @image-url("twin01/preview-night.png") : @image-url("twin01/preview-day.png"); }
+        if(idx==24){ return night ? @image-url("rainbow02/preview-night.png") : @image-url("rainbow02/preview-day.png"); }
+        if(idx==25){ return night ? @image-url("matrix04/preview-night.png") : @image-url("matrix04/preview-day.png"); }
+        if(idx==26){ return night ? @image-url("n70factory05/preview-night.png") : @image-url("n70factory05/preview-day.png"); }
+        if(idx==27){ return night ? @image-url("e150factory08/preview-night.png") : @image-url("e150factory08/preview-day.png"); }
+        if(idx==28){ return night ? @image-url("s35factory08/preview-night.png") : @image-url("s35factory08/preview-day.png"); }
+        if(idx==29){ return night ? @image-url("resfactory08/preview-night.png") : @image-url("resfactory08/preview-day.png"); }
+        if(idx==30){ return night ? @image-url("xp90factory09/preview-night.png") : @image-url("xp90factory09/preview-day.png"); }
+        if(idx==31){ return night ? @image-url("n70factory11/preview-night.png") : @image-url("n70factory11/preview-day.png"); }
+        if(idx==32){ return night ? @image-url("n70factory12/preview-night.png") : @image-url("n70factory12/preview-day.png"); }
+        if(idx==33){ return night ? @image-url("cp13/preview-night.png") : @image-url("cp13/preview-day.png"); }
+        if(idx==34){ return night ? @image-url("modern/preview-night.png") : @image-url("modern/preview-day.png"); }
+        return @image-url("classic85/preview-day.png");
+    }
+}

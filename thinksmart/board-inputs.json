@@ -1,0 +1,48 @@
+{
+  "downloads": {
+    "kernel": {
+      "url": "https://mirror.nura.eco/postmarketos/main/aarch64/linux-postmarketos-qcom-msm8953-7.1.3-r2.apk",
+      "sha256": "a38fd1b23a073a5567523e1e19dab24d345f8baedbeb33ed10e704f4b43b4c70"
+    },
+    "bootstrap": {
+      "url": "https://github.com/rickx/ubuntu-thinksmart/releases/download/bootstrap-2026-05-22/bootstrap-pmos-ssh-generic-qcom-msm8953.img",
+      "sha256": "7d79db19b0911647bf6ab0a9a2924ef5cf83b4674798a54acdcbd41cdf07921b"
+    },
+    "edl/Loaders/lenovo_motorola/000660e160008000_b9eca30dfea46934_fhprg_peek.bin": {
+      "url": "https://raw.githubusercontent.com/bkerler/Loaders/f0cbefa9d77fd8bfa26b7ec015e1f42e2a0d6f2b/lenovo_motorola/000660e160008000_b9eca30dfea46934_fhprg_peek.bin",
+      "sha256": "04e7f2f9495a2e7c70848a3587ee6336c9ab58e27f3153c1513a83d79133f5c6"
+    },
+    "hardware/lk2nd.img": {
+      "url": "https://raw.githubusercontent.com/rickx/ubuntu-thinksmart/b3c016e5d77e49c29ddb1ba486119cb7cc070559/prebuilt/lk2nd.img",
+      "sha256": "c81b036c75028c3d5aa915c72c89e075bc044360fe964c2ec0afb1d4a6f5209b"
+    }
+  },
+  "firmware": {
+    "ath10k/QCA9379/hw1.0/firmware-sdio-6.bin": "5a1e20e58c02c53790735f0387b2696005677fcb34d9e51f7482333e4403f2ef",
+    "ath10k/QCA9379/hw1.0/board-2.bin": "7b738dc57ced668259927390daa205b51e10872839e3c5e8df2a227911d13c2d",
+    "qca/nvm_00150100.bin": "4e36326d644ada724b5bb3358e5b8d867fece729f645caa46bf9f051db06c19e",
+    "qca/rampatch_00150100.bin": "0fa3169e0db081fa412243bb94cbbc0c7a297a924b478903690df95c430e564e",
+    "qcom/a530_pfp.fw": "7ab3cd917e1f875f6a8387f8bc5efcf11ce9c88542ef2fc3cbda7d4b7b163286",
+    "qcom/a530_pm4.fw": "6419f35956ec7307af83723fedfba752520bacd8389eda0d0120e185e4cb1d3f",
+    "qcom/a530v3_gpmu.fw2": "3124b0c8cf84fd6db5cb063b37c51386dc64b5416c4ba2713e12106d9ffa5daf",
+    "qcom/msm8953/lenovo/cd-18781y/a506_zap.b02": "fe8dead286927c662da0769589c739f914c130271429701606bd7662e91930fd",
+    "qcom/msm8953/lenovo/cd-18781y/a506_zap.mdt": "5a73540609c167ef5c208043c4f1fa045a7c652c3994c5c87647ee0ca3154131",
+    "tas5728m_dsp_lenovo_cd-18781y.bin": "f78beb1c4f10d2e43695a0f7c804acc93b8826fc474739dfed36e14df8e204a8"
+  },
+  "ucm": {
+    "conf.d/cd-18781y/cd-18781y.conf": "5f188f829dc1dbf684cad5320461ae98bd669c86ea3ef958e03607397e3f5761",
+    "Lenovo/cd-18781y/HiFi.conf": "5a06241148a95487cfc4d2ea4809d4be479d3b1ea1f020bc6f21eefb96ea66be",
+    "codecs/msm8953-wcd/HeadsetMicEnableSeq.conf": "f5ac10fa85bf5ae7f210d7062b5b51c64597aad2962dd59f78dc5865c888b3f5",
+    "codecs/msm8953-wcd/SecondaryMicEnableSeq.conf": "0c4fcb8d1945705604f248d9972b7e5b5e914576045ce34eebfedeaae1838fc4",
+    "codecs/msm8953-wcd/HeadphonesEnableSeq.conf": "da6d586325d44a91b19ac5a7ec12db3d58b4fcd2b53abd21eb3ef70e24c4db86",
+    "codecs/msm8953-wcd/SpeakerEnableSeq.conf": "0a0f158d92a1c5cdcf8dd3df54834f478d2fde335ecc3bd269ae0e146fb00313",
+    "codecs/msm8953-wcd/PrimaryMicDisableSeq.conf": "2a9988415347a45d364b9bf4483c7674357e867916092e357187df1a81867e2e",
+    "codecs/msm8953-wcd/PrimaryMicEnableSeq.conf": "652b168512fa4f818829af34827bcc86b6dd8190a0fda6cdef45d1f4ea9f4f19",
+    "codecs/msm8953-wcd/EarpieceEnableSeq.conf": "a0dc5b9b28f02a6cbe262cf1a6214c32ca2cec1ea59382901dc7b330e0b3ed62",
+    "codecs/msm8953-wcd/EarpieceDisableSeq.conf": "63f040d1f29dc3ba45b43c6ed58bf6175e5abf20e924bfde68ba8e3cba365df2",
+    "codecs/msm8953-wcd/HeadphonesDisableSeq.conf": "5674312b7f0a233df1439d5079f6e19edb69c90b06b522418c49ab2028ff7bff",
+    "codecs/msm8953-wcd/SpeakerDisableSeq.conf": "420c73b5fdb729107204241c6c2112650602f76e3d526281ccb857ae12cbe6e4",
+    "codecs/msm8953-wcd/SecondaryMicDisableSeq.conf": "d250c690c21ed5bef72bf7c12167a213343217dd9e7346e8f1d7e8140ef23735",
+    "codecs/msm8953-wcd/HeadsetMicDisableSeq.conf": "3ef8649d16caeefbffbabf8c5b0290425cfb4d5b7a97d2417c9dfb3d1579bcbc"
+  }
+}

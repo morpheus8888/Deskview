@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+[Unit]
+Description=Discover this ThinkSmart Music Assistant receiver after HA login
+After=network-online.target home-companion.service
+Wants=network-online.target
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -B /opt/home-companion/ha-discovery.py
+Restart=on-failure
+RestartSec=30
+UMask=0077
+ProtectHome=true
+PrivateTmp=true
+[Install]
+WantedBy=multi-user.target

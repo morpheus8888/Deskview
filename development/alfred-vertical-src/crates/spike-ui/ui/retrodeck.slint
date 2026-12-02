@@ -1,0 +1,162 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Andrea Mattera
+// Reuses original RetroDeck artwork, Copyright (c) 2026 maxhayim (MIT).
+import { Theme, Grid } from "design/tokens.slint";
+import { Icons } from "design/icons.slint";
+import { Icon, PageHeader, BareButton, PrimaryButton, PillButton } from "design/components.slint";
+import { RetroDeck, RetroSkin } from "retrodeck/skins.slint";
+import "retrodeck/fonts/BarlowSemiCondensed-Medium.ttf";
+import "retrodeck/fonts/BarlowSemiCondensed-SemiBold.ttf";
+import "retrodeck/fonts/DSEG14Classic-BoldItalic.ttf";
+
+component Part inherits Image {
+    in property <image> atlas;
+    in property <int> sx;
+    in property <int> sy;
+    in property <int> sw;
+    in property <int> sh;
+    source: root.atlas;
+    source-clip-x: root.sx;
+    source-clip-y: root.sy;
+    source-clip-width: root.sw;
+    source-clip-height: root.sh;
+    image-fit: contain;
+}
+
+export component RetroRadio inherits Rectangle {
+    width:672px;height:704px;
+    in property <int> skin-index:7;
+    in property <bool> night;
+    in property <int> mode;
+    in property <int> cursor;
+    in property <string> station;
+    in property <string> detail;
+    in property <string> position;
+    in property <bool> busy;
+    in property <bool> genres;
+    in property <bool> italian:true;
+    in property <int> level;
+    in property <bool> enabled:true;
+    callback action(string,int);
+    private property <RetroSkin> skin: RetroDeck.skins[clamp(root.skin-index,0,34)];
+    private property <color> lcd-panel:root.night ? root.skin.panel-night : root.skin.panel-day;
+    private property <color> label-color:root.night ? root.skin.print-night : root.skin.print-color;
+    private property <image> atlas:RetroDeck.atlas(root.skin-index,root.night,false);
+    private property <image> pressed-atlas:RetroDeck.atlas(root.skin-index,root.night,true);
+    private property <string> group:root.genres ? (root.italian ? "Scegli il genere" : "Choose a genre") : root.mode<0 ? (root.italian ? "Risultati ricerca" : "Search results") : root.mode==0 ? (root.italian ? "Le mie radio" : "My stations") : root.mode==1 ? (root.italian ? "Casuale" : "Random") : root.mode==2 ? (root.italian ? "Popolari · 24 ore" : "Popular · 24 hours") : root.mode==3 ? (root.italian ? "In crescita" : "Trending") : root.mode==4 ? "Italia" : root.mode==5 ? (root.italian ? "Per genere" : "By genre") : (root.italian ? "Tutte le stazioni" : "All stations");
+    Part {width:root.width;height:root.height;atlas:root.atlas;sx:0;sy:0;sw:672;sh:704;}
+    Text {x:32px;y:16px;width:parent.width - 124px;text:"RetroDeck · "+root.skin.name;font-family:"Barlow Semi Condensed";font-size:20px;color:root.label-color;overflow:elide;}
+    Icon {x:parent.width - 62px;y:14px;width:28px;height:28px;source:Icons.cog-48;color:root.label-color;}
+    TouchArea {x:parent.width - 88px;y:0;width:80px;height:56px;clicked=>{root.action("appearance",0);}}
+    Part {x:36px;y:58px;width:600px;height:166px;atlas:root.atlas;sx:0;sy:720;sw:600;sh:160;}
+    // Original RetroDeck drawPanel: reflective LCDs draw their own backlit panel over the artwork.
+    Rectangle {x:44px;y:66px;width:584px;height:150px;background:root.skin.reflective ? @linear-gradient(180deg,root.lcd-panel,root.lcd-panel.darker(0.2)) : #080b0c;}
+    Rectangle {
+        x:58px;y:76px;width:556px;height:130px;clip:true;
+        Text {x:8px;y:4px;width:parent.width - 16px;height:26px;text:root.group.to-uppercase();font-family:"Barlow Semi Condensed";font-size:22px;color:root.skin.lcd-ink;overflow:elide;}
+        Text {x:8px;y:38px;width:parent.width - 16px;height:48px;text:root.busy ? (root.italian ? "Cerco stazioni…" : "Finding stations…") : root.station;font-family:"Barlow Semi Condensed";font-weight:600;font-size:36px;color:root.skin.lcd-ink;overflow:elide;}
+        Text {x:8px;y:98px;width:parent.width - 16px;text:root.detail;font-family:"Barlow Semi Condensed";font-size:20px;color:root.skin.lcd-ink.with-alpha(0.85);overflow:elide;}
+        TouchArea {enabled:root.enabled && !root.busy;clicked=>{root.action("radio-list",1);}}
+    }
+    // The scale indexes digital stations; it deliberately displays no fictional FM frequency.
+    Rectangle {
+        x:36px;y:238px;width:600px;height:44px;border-radius:4px;background:#050606;
+        for step in 25: Rectangle {x:12px+step*24px;y:step==12 ? 5px : 17px;width:step==12 ? 3px : 1px;height:step==12 ? 32px : mod(step,5)==2 ? 21px : 12px;background:step==12 ? root.skin.ink : root.skin.ink.with-alpha(0.4);}
+        Rectangle {x:238px;y:3px;width:124px;height:38px;background:#050606;}
+        Text {x:238px;width:124px;height:parent.height;text:root.position;font-family:"DSEG14 Classic";font-size:21px;color:root.skin.ink;horizontal-alignment:center;vertical-alignment:center;}
+    }
+    private property <angle> dial-angle:dial.pressed ? dial.anchor + dial.rotation : root.cursor * 24deg - 120deg;
+    if root.skin.has-knob: Rectangle {
+        // The baked light, collar and shadow stay fixed, as in upstream StereoView.
+        // Only the pointer turns: rotating the photographed face rotates its lighting.
+        x:240px;y:318px;width:192px;height:192px;
+        Part {x:0;y:0;width:192px;height:192px;atlas:root.atlas;sx:704;sy:0;sw:240;sh:240;}
+    }
+    if root.skin.has-knob: Rectangle {
+        x:333.5px + 58px*Math.sin(root.dial-angle);y:407px - 58px*Math.cos(root.dial-angle);
+        width:5px;height:14px;border-radius:2px;background:root.skin.ink;transform-rotation:root.dial-angle;
+    }
+    if !root.skin.has-knob: Rectangle {
+        x:240px;y:318px;width:192px;height:192px;border-radius:12px;background:#050606;
+        Text {text:root.italian ? "SINTONIA\n− / +" : "TUNING\n− / +";font-family:"Barlow Semi Condensed";font-size:32px;color:root.skin.ink;horizontal-alignment:center;vertical-alignment:center;}
+    }
+    dial:=TouchArea {
+        x:204px;y:294px;width:264px;height:240px;enabled:root.enabled;
+        property <angle> anchor;
+        property <angle> rotation:0deg;
+        private property <angle> last-angle;
+        private property <bool> tracking:false;
+        private property <int> last-step:0;
+        private property <bool> dragged:false;
+        pointer-event(ev)=>{if(ev.kind==PointerEventKind.down){
+            self.last-step=0;self.dragged=false;self.rotation=0deg;self.anchor=root.cursor * 24deg - 120deg;
+            let x=(self.mouse-x - self.width/2)/1px;let y=(self.mouse-y - self.height/2)/1px;
+            self.tracking=x*x+y*y>=900;self.last-angle=Math.atan2(y,x);
+        }}
+        moved=>{if(self.pressed){
+            if(abs(self.mouse-x - self.pressed-x)+abs(self.mouse-y - self.pressed-y)>12px){self.dragged=true;}
+            let x=(self.mouse-x - self.width/2)/1px;let y=(self.mouse-y - self.height/2)/1px;
+            if(x*x+y*y>=900){
+                let angle=Math.atan2(y,x);
+                if(self.tracking){
+                    let raw=angle - self.last-angle;
+                    let delta=raw>180deg ? raw - 360deg : raw< -180deg ? raw + 360deg : raw;
+                    self.rotation+=delta;
+                    let step=round(self.rotation/24deg);
+                    if(step!=self.last-step){root.action("tune",step - self.last-step);self.last-step=step;}
+                }
+                self.tracking=true;self.last-angle=angle;
+            }
+        }}
+        clicked=>{if(!self.dragged && !root.busy){root.action("tune-play",0);}}
+    }
+    // Original key surfaces and pressed states; the composition assigns new radio actions.
+    for d[i] in [-1,1]: Rectangle {
+        x:i==0 ? 38px : 512px;y:380px;width:120px;height:64px;
+        background:nav-touch.pressed ? #292b2c : #111314;border-radius:6px;
+        border-width:1px;border-color:root.label-color.with-alpha(0.35);
+        Rectangle {x:50px;y:30px;width:20px;height:4px;background:root.skin.ink;}
+        if i==1: Rectangle {x:58px;y:22px;width:4px;height:20px;background:root.skin.ink;}
+        nav-touch:=TouchArea {enabled:root.enabled && !root.busy;clicked=>{root.action("tune",d);}}
+    }
+    Text {x:36px;y:514px;width:600px;height:22px;text:root.skin.has-knob ? (root.italian ? "Gira la manopola · tocca per ascoltare" : "Turn to tune · tap to listen") : (root.italian ? "Usa i tasti laterali · tocca al centro per ascoltare" : "Use side keys · tap the centre to listen");font-family:"Barlow Semi Condensed";font-size:20px;color:root.label-color;horizontal-alignment:center;vertical-alignment:center;}
+    for segment in 20: Rectangle {x:216px+segment*12px;y:540px;width:8px;height:4px;background:root.level>segment*5 ? root.skin.ink : root.skin.ink.with-alpha(0.12);}
+    for i in 6: Rectangle {
+        x:36px+mod(i,2)*312px;y:550px+floor(i/2)*48px;width:288px;height:46px;
+        Part {x:0;y:0;width:76px;height:46px;atlas:touch.pressed ? root.pressed-atlas : root.atlas;sx:704+mod(i,2)*128;sy:256+floor(i/2)*80;sw:120;sh:64;}
+        Text {x:88px;width:200px;height:parent.height;text:root.genres ? ["Jazz","Rock","Pop",root.italian ? "Classica" : "Classical","Chill","Electronic"][i] : [root.italian ? "Tutte" : "All",root.italian ? "Casuale" : "Random",root.italian ? "Popolari 24h" : "Popular 24h",root.italian ? "In crescita" : "Trending","Italia",root.italian ? "Generi" : "Genres"][i];font-family:"Barlow Semi Condensed";font-size:25px;color:!root.genres && root.mode==[6,1,2,3,4,5][i] ? root.skin.ink : root.label-color;vertical-alignment:center;overflow:elide;}
+        touch:=TouchArea {enabled:root.enabled && !root.busy;clicked=>{root.action(root.genres ? "radio-genre" : "radio-mode",root.genres ? i : [6,1,2,3,4,5][i]);}}
+    }
+}
+
+export component RadioAppearance inherits Rectangle {
+    width:800px;height:1280px;
+    in property <string> clock;
+    in property <bool> italian:true;
+    in property <int> selected:7;
+    in property <bool> night;
+    private property <int> choice:root.selected;
+    private property <bool> illumination:root.night;
+    private property <int> page:floor(root.selected/6);
+    callback back();
+    callback action(string,int);
+    PageHeader {x:Grid.col-x;y:Grid.header-y;title:root.italian ? "Aspetto radio" : "Radio appearance";clock:root.clock;back=>{root.back();}}
+    Text {x:Grid.col-x;y:112px;width:Grid.col-width;height:44px;text:RetroDeck.skins[root.choice].name+" · "+(root.illumination ? (root.italian ? "Notte" : "Night") : (root.italian ? "Giorno" : "Day"));font-size:25px;color:Theme.text;overflow:elide;}
+    PillButton {x:64px;y:172px;width:324px;label:root.italian ? "Giorno" : "Day";primary:!root.illumination;clicked=>{root.illumination=false;}}
+    PillButton {x:412px;y:172px;width:324px;label:root.italian ? "Notte" : "Night";primary:root.illumination;clicked=>{root.illumination=true;}}
+    for i in 6: Rectangle {
+        property <int> idx:root.page*6+i;
+        visible:self.idx<35;
+        x:64px+mod(i,2)*348px;y:260px+floor(i/2)*236px;width:324px;height:220px;
+        border-radius:12px;background:Theme.surface;border-width:self.idx==root.choice ? 2px : 1px;border-color:self.idx==root.choice ? Theme.accent : Theme.line;
+        Image {x:12px;y:10px;width:164px;height:172px;source:RetroDeck.preview(parent.idx,root.illumination);image-fit:contain;}
+        Text {x:188px;y:20px;width:124px;height:130px;text:RetroDeck.skins[parent.idx].name;font-size:23px;color:Theme.text;wrap:word-wrap;vertical-alignment:center;}
+        Text {x:12px;y:184px;width:300px;height:28px;text:parent.idx==root.choice ? (root.italian ? "✓ Selezionata" : "✓ Selected") : "";font-size:20px;color:Theme.accent;horizontal-alignment:center;}
+        TouchArea {clicked=>{root.choice=parent.idx;}}
+    }
+    Text {x:64px;y:990px;width:672px;height:48px;text:root.italian ? "Grafica originale RetroDeck · maxhayim · MIT" : "Original artwork RetroDeck · maxhayim · MIT";font-size:20px;color:Theme.text-3;horizontal-alignment:center;}
+    BareButton {x:88px;y:Grid.band-y;icon:Icons.skip-previous-48;label:root.italian ? "Indietro" : "Previous";enabled:root.page>0;clicked=>{root.page=max(0,root.page - 1);}}
+    PrimaryButton {x:320px;y:Grid.band-y;icon:Icons.check-44;label:root.italian ? "Applica" : "Apply";clicked=>{root.action("radio-apply",root.choice+(root.illumination ? 35 : 0));}}
+    Text {x:320px;y:1036px;width:160px;height:48px;text:(root.page+1)+" / 6";font-size:23px;color:Theme.text-2;horizontal-alignment:center;vertical-alignment:center;}
+    BareButton {x:552px;y:Grid.band-y;icon:Icons.skip-next-48;label:root.italian ? "Avanti" : "Next";enabled:root.page<5;clicked=>{root.page=min(5,root.page+1);}}
+}

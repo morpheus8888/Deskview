@@ -1,0 +1,85 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Andrea Mattera
+import { Theme, Grid } from "design/tokens.slint";
+import { Icons } from "design/icons.slint";
+import { PageHeader, BareButton, PrimaryButton } from "design/components.slint";
+component Key inherits Rectangle {
+    in property <string> label;
+    in property <bool> enabled:true;
+    in property <bool> selected:false;
+    callback pressed();
+    border-radius:12px;
+    background:touch.pressed ? Theme.surface-2 : root.selected ? Theme.accent-deep : Theme.surface;
+    opacity:root.enabled ? 1 : 0.4;
+    Text {x:12px;width:parent.width - 24px;text:root.label;font-size:24px;color:root.selected ? Theme.accent : Theme.text;horizontal-alignment:center;vertical-alignment:center;wrap:word-wrap;}
+    touch:=TouchArea {enabled:root.enabled;clicked=>{root.pressed();}}
+}
+export component FrigateSettings inherits Rectangle {
+    width:800px;height:1280px;
+    in property <string> clock;
+    in property <bool> italian:true;
+    in property <string> status;
+    in property <string> address;
+    in property <string> editing;
+    in property <[string]> candidates;
+    in property <bool> busy;
+    in property <bool> enabled;
+    in property <int> fps;
+    in property <int> latency;
+    in property <image> qr;
+    in property <string> qr-url;
+    private property <bool> symbols:false;
+    private property <bool> upper:false;
+    callback back();
+    callback action(string,int);
+    callback edit(string);
+    PageHeader {x:Grid.col-x;y:Grid.header-y;title:"Frigate";clock:root.clock;back=>{if(root.editing != ""){root.action("cancel",0);}else if(root.qr-url != ""){root.action("qr-close",0);}else{root.back();}}}
+    Text {x:Grid.col-x;y:124px;width:Grid.col-width;height:122px;text:root.status;font-size:24px;color:Theme.text-2;wrap:word-wrap;}
+    if root.qr-url != "": Rectangle {
+        Image {x:268px;y:282px;width:264px;height:264px;source:root.qr;image-fit:contain;}
+        Text {x:Grid.col-x;y:586px;width:Grid.col-width;height:130px;text:root.italian ? "Scansiona con il telefono e inserisci l'indirizzo. Usa la stessa rete del Lenovo. Il QR scade tra 5 minuti." : "Scan with your phone and enter the address. Use the same network as the Lenovo. The QR expires in 5 minutes.";font-size:28px;color:Theme.text;wrap:word-wrap;}
+        Text {x:Grid.col-x;y:752px;width:Grid.col-width;height:110px;text:root.qr-url;font-size:20px;color:Theme.text-3;wrap:word-wrap;}
+        Text {x:Grid.col-x;y:910px;width:Grid.col-width;height:120px;text:root.italian ? "Il QR apre la configurazione locale: non contiene le credenziali della telecamera." : "The QR opens local setup: it contains no camera credentials.";font-size:23px;color:Theme.text-2;wrap:word-wrap;}
+        Key {x:Grid.col-x;y:1120px;width:Grid.col-width;height:80px;label:root.italian ? "Chiudi collegamento" : "Close phone setup";pressed=>{root.action("qr-close",0);}}
+    }
+    if root.qr-url == "" && root.editing != "": Rectangle {
+        Rectangle {x:Grid.col-x;y:272px;width:Grid.col-width;height:96px;background:Theme.surface;border-radius:12px;
+            Text {x:16px;y:12px;width:parent.width - 32px;height:parent.height - 24px;text:root.address;font-size:24px;color:Theme.text;wrap:word-wrap;overflow:elide;}
+        }
+        Text {x:Grid.col-x;y:390px;width:Grid.col-width;height:100px;text:root.italian ? "Host Frigate oppure URL RTSP completo. Solo l'host usa Birdseye e la porta 8554. Per le password è più comodo il QR." : "Frigate host or complete RTSP URL. A host alone uses Birdseye on port 8554. Use the QR for easier password entry.";font-size:23px;color:Theme.text-2;wrap:word-wrap;}
+        Rectangle {x:48px;y:520px;width:704px;height:464px;
+            for letter[i] in ["1","2","3","4","5","6","7","8","9","0"]: Key {x:8px + i * 69px;y:0px;width:64px;height:70px;label:letter;pressed=>{root.edit(letter);}}
+            for letter[i] in (root.symbols ? ["/",":","@","?","&","=","%","#","[","]"] : ["q","w","e","r","t","y","u","i","o","p"]): Key {x:8px + i * 69px;y:82px;width:64px;height:70px;label:root.upper ? letter.to-uppercase() : letter;pressed=>{root.edit(root.upper ? letter.to-uppercase() : letter);}}
+            for letter[i] in (root.symbols ? ["!","$","+",";","_","-",".","~","(",")"] : ["a","s","d","f","g","h","j","k","l","-"]): Key {x:8px + i * 69px;y:164px;width:64px;height:70px;label:root.upper ? letter.to-uppercase() : letter;pressed=>{root.edit(root.upper ? letter.to-uppercase() : letter);}}
+            for letter[i] in ["z","x","c","v","b","n","m",".","/",":"]: Key {x:8px + i * 69px;y:246px;width:64px;height:70px;label:root.upper ? letter.to-uppercase() : letter;pressed=>{root.edit(root.upper ? letter.to-uppercase() : letter);}}
+            Key {x:8px;y:340px;width:154px;height:76px;label:root.symbols ? "ABC" : "@ / #";pressed=>{root.symbols=!root.symbols;}}
+            Key {x:174px;y:340px;width:154px;height:76px;label:root.upper ? "abc" : "ABC";selected:root.upper;pressed=>{root.upper=!root.upper;}}
+            Key {x:340px;y:340px;width:170px;height:76px;label:root.italian ? "Svuota" : "Clear";pressed=>{root.edit("clear");}}
+            Key {x:522px;y:340px;width:170px;height:76px;label:"Del";pressed=>{root.edit("backspace");}}
+        }
+        Key {x:Grid.col-x;y:1120px;width:320px;height:80px;label:root.italian ? "Annulla" : "Cancel";pressed=>{root.action("cancel",0);}}
+        Key {x:416px;y:1120px;width:320px;height:80px;label:root.italian ? "Salva indirizzo" : "Save address";selected:true;pressed=>{root.action("save",0);}}
+    }
+    if root.qr-url == "" && root.editing == "": Rectangle {
+        Key {x:Grid.col-x;y:266px;width:Grid.col-width;height:84px;label:root.italian ? "Tentare collegamento tramite Home Assistant" : "Try connecting through Home Assistant";enabled:!root.busy;pressed=>{root.action("discover",0);}}
+        Key {x:Grid.col-x;y:366px;width:320px;height:76px;label:root.italian ? "Inserisci indirizzo" : "Enter address";enabled:!root.busy;pressed=>{root.action("edit",0);}}
+        Key {x:416px;y:366px;width:320px;height:76px;label:root.italian ? "Configura con QR" : "Set up using QR";enabled:!root.busy;pressed=>{root.action("qr",0);}}
+        Rectangle {x:Grid.col-x;y:462px;width:Grid.col-width;height:108px;background:Theme.surface;border-radius:12px;
+            Text {x:18px;y:12px;width:parent.width - 36px;height:26px;text:root.italian ? "INDIRIZZO VIDEO" : "VIDEO ADDRESS";font-size:20px;color:Theme.text-3;}
+            Text {x:18px;y:44px;width:parent.width - 36px;height:52px;text:root.address;font-size:23px;color:Theme.text;wrap:word-wrap;overflow:elide;}
+        }
+        Key {x:Grid.col-x;y:590px;width:Grid.col-width;height:72px;label:root.italian ? (root.enabled ? "Video nella Home · attivo" : "Video nella Home · disattivato") : (root.enabled ? "Home video · enabled" : "Home video · disabled");selected:root.enabled;enabled:!root.busy;pressed=>{root.action("enabled",0);}}
+        Text {x:Grid.col-x;y:684px;text:root.italian ? "Fluidità massima" : "Maximum frame rate";font-size:23px;color:Theme.text-2;}
+        for fps[i] in [5,10,15,30]: Key {x:Grid.col-x + i * 172px;y:722px;width:156px;height:64px;label:fps + " fps";selected:root.fps==fps;enabled:!root.busy;pressed=>{root.action("fps",fps);}}
+        Text {x:Grid.col-x;y:808px;text:root.italian ? "Buffer video · più alto tollera reti instabili" : "Video buffer · higher tolerates unstable networks";font-size:22px;color:Theme.text-2;}
+        for latency[i] in [80,120,300,600]: Key {x:Grid.col-x + i * 172px;y:846px;width:156px;height:64px;label:latency + " ms";selected:root.latency==latency;enabled:!root.busy;pressed=>{root.action("latency",latency);}}
+        if root.candidates.length > 0: Flickable {
+            x:Grid.col-x;y:934px;width:Grid.col-width;height:154px;content-height:root.candidates.length * 76px;
+            for candidate[i] in root.candidates: Key {y:i * 76px;width:Grid.col-width;height:68px;label:candidate;enabled:!root.busy;pressed=>{root.action("select",i);}}
+        }
+        if root.candidates.length == 0: Text {x:Grid.col-x;y:946px;width:Grid.col-width;height:130px;text:root.italian ? "Birdseye richiede restream attivo su Frigate. Riconnessione automatica; audio e registrazioni restano gestiti dalle rispettive impostazioni." : "Birdseye needs restream enabled in Frigate. Reconnection is automatic; audio and recordings use their own settings.";font-size:22px;color:Theme.text-3;wrap:word-wrap;}
+        BareButton {x:Grid.col-cx - Grid.slot-dx - Grid.slot-width / 2;y:Grid.band-y;icon:Icons.view-dashboard-48;label:"Home Assistant";clicked=>{root.action("ha",0);}}
+        PrimaryButton {x:Grid.col-cx - Grid.slot-width / 2;y:Grid.band-y;icon:Icons.refresh-44;spinning:root.busy;enabled:!root.busy;label:root.italian ? "Verifica" : "Check";clicked=>{root.action("check",0);}}
+        BareButton {x:Grid.col-cx + Grid.slot-dx - Grid.slot-width / 2;y:Grid.band-y;icon:Icons.home-44;label:root.italian ? "Anteprima" : "Preview";clicked=>{root.action("preview",0);}}
+    }
+}

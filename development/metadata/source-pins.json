@@ -1,0 +1,32 @@
+{
+  "alfred-vertical-src": {
+    "commit": "5c96f29dd21465ac4605b92b0b625b65b1c35df4",
+    "remotes": "upstream\thttps://github.com/m0s4ik/home-companion.git (fetch)\nupstream\thttps://github.com/m0s4ik/home-companion.git (push)"
+  },
+  "home-companion-src": {
+    "commit": "804383abb3e85d54bbb78584ac6f56e29bb312d1",
+    "remotes": "origin\thttps://github.com/m0s4ik/home-companion.git (fetch)\norigin\thttps://github.com/m0s4ik/home-companion.git (push)"
+  },
+  "advanced-camera-card-src": {
+    "commit": "33abf6e27ab13c64a4a8c3cf89949938293cfc95",
+    "remotes": "origin\thttps://github.com/dermotduffy/advanced-camera-card.git (fetch)\norigin\thttps://github.com/dermotduffy/advanced-camera-card.git (push)"
+  },
+  "thinksmart-view-debian": {
+    "commit": "f6490c6d97b9e6d2ac635cf610067fa3384ab29a",
+    "remotes": "origin\thttps://github.com/m0s4ik/thinksmart-view-debian (fetch)\norigin\thttps://github.com/m0s4ik/thinksmart-view-debian (push)"
+  },
+  "retrodeck-upstream": {
+    "commit": "d53c9108a43341c87c5919e2ef6abbf016750034",
+    "remotes": "origin\thttps://github.com/maxhayim/RetroDeck.git (fetch)\norigin\thttps://github.com/maxhayim/RetroDeck.git (push)"
+  },
+  "thinksmart-camera-research": {
+    "commit": "fe9c0a58a1a2b7c4893f2ff76ff5c0b90206d458",
+    "remotes": "origin\thttps://github.com/jethac/lenovo-thinksmart-view.git (fetch)\norigin\thttps://github.com/jethac/lenovo-thinksmart-view.git (push)"
+  },
+  "edl-src": {
+    "commit": "1cda1a616748d608667b2d13b73a28d3197ceb45",
+    "remotes": "origin\thttps://github.com/bkerler/edl (fetch)\norigin\thttps://github.com/bkerler/edl (push)"
+  },
+  "rust": "rustc 1.99.1 (58cf8f9c3 2026-10-13)\nbinary: rustc\ncommit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67\ncommit-date: 2026-10-13\nhost: x86_64-unknown-linux-gnu\nrelease: 1.99.1\nLLVM version: 23.1.1",
+  "kernel_source": "https://github.com/msm8953-mainline/linux/tree/v7.1.3-r0"
+}

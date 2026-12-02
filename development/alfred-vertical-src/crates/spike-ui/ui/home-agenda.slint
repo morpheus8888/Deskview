@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Andrea Mattera
+import { Theme } from "design/tokens.slint";
+// One full-size touch target, not two narrow text-row targets.
+export component HomeAgenda inherits Rectangle {
+    in property <string> all-day;
+    in property <string> timed;
+    in property <string> more;
+    in property <bool> expanded;
+    in property <bool> wrap-single;
+    callback opened();
+    private property <bool> single:root.all-day=="" || root.timed=="";
+    private property <length> text-height:root.expanded || (root.single && root.wrap-single) ? 64px : 28px;
+    background:Theme.surface;border-radius:14px;
+    accessible-role:button;
+    accessible-label:root.all-day + " " + root.timed + " " + root.more;
+    if root.all-day!="": Text {
+        x:16px;y:root.single ? (parent.height - root.text-height) / 2 : root.expanded ? 24px : 8px;
+        width:parent.width - (root.more=="" ? 32px : 96px);height:root.text-height;
+        text:root.all-day;font-size:24px;color:Theme.text-2;overflow:elide;
+        wrap:root.expanded || root.wrap-single ? word-wrap : no-wrap;vertical-alignment:center;
+    }
+    if root.timed!="": Text {
+        x:16px;y:root.single ? (parent.height - root.text-height) / 2 : root.expanded ? 116px : 44px;
+        width:parent.width - 32px;height:root.text-height;
+        text:root.timed;font-size:24px;color:Theme.accent;overflow:elide;
+        wrap:root.expanded || root.wrap-single ? word-wrap : no-wrap;vertical-alignment:center;
+    }
+    if root.more!="": Text {
+        x:parent.width - 72px;y:root.expanded ? 24px : 8px;width:56px;height:28px;
+        text:root.more;font-size:20px;color:Theme.accent;horizontal-alignment:right;vertical-alignment:center;
+    }
+    TouchArea {clicked=>{root.opened();}}
+}

@@ -1,0 +1,93 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Camera additions adapted from jethac/lenovo-thinksmart-view patch 0403.
+// The base is the exact installed DTB; unrelated properties are preserved.
+/include/ "original.dts"
+
+/ {
+ cam_vdda: cam-vdda-regulator {
+  compatible = "regulator-fixed";
+  regulator-name = "cam_vdda";
+  regulator-min-microvolt = <2850000>;
+  regulator-max-microvolt = <2850000>;
+  gpio = <&{/soc@0/pinctrl@1000000} 119 0>;
+  enable-active-high;
+  vin-supply = <&{/remoteproc/smd-edge/rpm-requests/regulators/l17}>;
+  pinctrl-0 = <&cam_vdda_en_default>;
+  pinctrl-names = "default";
+ };
+ cam_vddd: cam-vddd-regulator {
+  compatible = "regulator-fixed";
+  regulator-name = "cam_vddd";
+  regulator-min-microvolt = <1200000>;
+  regulator-max-microvolt = <1200000>;
+  gpio = <&{/soc@0/pinctrl@1000000} 118 0>;
+  enable-active-high;
+  vin-supply = <&{/remoteproc/smd-edge/rpm-requests/regulators/l2}>;
+  pinctrl-0 = <&cam_vddd_en_default>;
+  pinctrl-names = "default";
+ };
+};
+&{/remoteproc/smd-edge/rpm-requests/regulators/l2} {
+ regulator-min-microvolt = <1200000>;
+ regulator-max-microvolt = <1200000>;
+};
+&{/soc@0/camss@1b00020} {
+ vdda-supply = <&{/remoteproc/smd-edge/rpm-requests/regulators/s3}>;
+ status = "okay";
+ ports {
+  port@0 {
+   reg = <0>;
+   csiphy0_ep: endpoint {
+    clock-lanes = <7>;
+    data-lanes = <0 1>;
+    remote-endpoint = <&front_cam_ep>;
+   };
+  };
+ };
+};
+&{/soc@0/cci@1b0c000} { status = "okay"; };
+&{/soc@0/cci@1b0c000/i2c-bus@0} {
+ camera@37 {
+  compatible = "samsung,s5kc505a";
+  reg = <0x37>;
+  clocks = <&{/soc@0/clock-controller@1800000} 107>;
+  assigned-clocks = <&{/soc@0/clock-controller@1800000} 107>;
+  assigned-clock-rates = <24000000>;
+  reset-gpios = <&{/soc@0/pinctrl@1000000} 40 1>;
+  powerdown-gpios = <&{/soc@0/pinctrl@1000000} 39 1>;
+  pinctrl-0 = <&{/soc@0/pinctrl@1000000/camss-mclk0-default-state} &cam_front_default>;
+  pinctrl-names = "default";
+  vdda-supply = <&cam_vdda>;
+  vddd-supply = <&cam_vddd>;
+  vddio-supply = <&{/remoteproc/smd-edge/rpm-requests/regulators/l6}>;
+  orientation = <0>;
+  rotation = <270>;
+  port {
+   front_cam_ep: endpoint {
+    data-lanes = <1 2>;
+    link-frequencies = /bits/ 64 <480000000>;
+    remote-endpoint = <&csiphy0_ep>;
+   };
+  };
+ };
+};
+&{/soc@0/pinctrl@1000000} {
+ cam_front_default: cam-front-default-state {
+  pins = "gpio39", "gpio40";
+  function = "gpio";
+  drive-strength = <2>;
+  bias-disable;
+ };
+ cam_vdda_en_default: cam-vdda-en-default-state {
+  pins = "gpio119";
+  function = "gpio";
+  drive-strength = <2>;
+  bias-disable;
+ };
+ cam_vddd_en_default: cam-vddd-en-default-state {
+  pins = "gpio118";
+  function = "gpio";
+  drive-strength = <2>;
+  bias-disable;
+ };
+};

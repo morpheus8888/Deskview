@@ -1,0 +1,32 @@
+--- a/sys/v4l2/gstv4l2bufferpool.c
++++ b/sys/v4l2/gstv4l2bufferpool.c
+@@ -749,6 +749,11 @@
+   if (!pool->streaming)
+     return;
+ 
++  /* Releasing a queued OUTPUT buffer can synchronously release an imported
++   * CAPTURE group. Keep its state bookkeeping, but do not resurrect/requeue
++   * buffers while STREAMOFF owns the pool object lock: qbuf would relock it. */
++  g_atomic_int_set (&pool->flushing, TRUE);
++
+   switch (obj->mode) {
+     case GST_V4L2_IO_MMAP:
+     case GST_V4L2_IO_USERPTR:
+@@ -790,6 +795,7 @@
+       g_atomic_int_add (&pool->num_queued, -1);
+     }
+   }
++  g_atomic_int_set (&pool->flushing, FALSE);
+ }
+ 
+ static void
+@@ -800,7 +806,8 @@
+ 
+   g_atomic_int_set (&pool->buffer_state[index], BUFFER_STATE_FREE);
+ 
+-  gst_v4l2_buffer_pool_resurrect_buffer (pool);
++  if (!g_atomic_int_get (&pool->flushing))
++    gst_v4l2_buffer_pool_resurrect_buffer (pool);
+ }
+ 
+ static gboolean

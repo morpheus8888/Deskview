@@ -1,0 +1,20 @@
+--- a/drivers/net/wireless/ath/ath10k/mac.c
++++ b/drivers/net/wireless/ath/ath10k/mac.c
+@@ -312,6 +312,7 @@
+ 	struct ath10k *ar = arvif->ar;
+ 	int ret;
+ 	unsigned long time_left;
++	unsigned long timeout = (cmd == DISABLE_KEY) ? 1 : 3;
+ 
+ 	lockdep_assert_held(&ar->conf_mutex);
+ 
+@@ -324,7 +325,8 @@
+ 	if (ret)
+ 		return ret;
+ 
+-	time_left = wait_for_completion_timeout(&ar->install_key_done, 3 * HZ);
++	time_left = wait_for_completion_timeout(&ar->install_key_done,
++					timeout * HZ);
+ 	if (time_left == 0)
+ 		return -ETIMEDOUT;
+ 

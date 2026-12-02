@@ -1,0 +1,88 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Andrea Mattera
+import { Theme, Grid } from "design/tokens.slint";
+import { PageHeader, PillButton } from "design/components.slint";
+export struct VoiceHelpRow { title: string, phrases: string }
+export component VoiceHelp inherits Rectangle {
+    in property <string> clock;
+    in property <string> wake;
+    in property <bool> italian: true;
+    in property <[VoiceHelpRow]> rows;
+    private property <length> extent: max(0px, list.content-height - list.height);
+    private property <length> offset: clamp(-list.content-y, 0px, root.extent);
+    private property <int> progress: root.extent > 0px ? round(root.offset / root.extent * 100) : 100;
+    callback back();
+    PageHeader {x:Grid.col-x;y:Grid.header-y;title:root.italian ? "Comandi vocali" : "Voice commands";clock:root.clock;back=>{root.back();}}
+    Text {
+        x:Grid.col-x;y:128px;width:Grid.col-width;height:76px;
+        text:root.italian ? "Dì «" + root.wake + "»" : "Say “" + root.wake + "”";
+        font-size:34px;color:Theme.text;wrap:word-wrap;
+    }
+    Text {
+        x:Grid.col-x;y:212px;width:Grid.col-width;height:56px;
+        text:root.italian ? "Poi scegli una frase. Scorri o usa Su e Giù." : "Then use a phrase. Scroll or use Up and Down.";
+        font-size:24px;color:Theme.text-2;wrap:word-wrap;
+    }
+    // The fbdev touchscreen emits pointer events. Standard ScrollView disables mouse panning;
+    // use a native Flickable with explicit geometry and a button fallback on every platform.
+    list := Flickable {
+        x:Grid.col-x;y:292px;width:Grid.col-width;height:796px;
+        mouse-drag-pan-enabled:true;
+        content-width:self.width;
+        content-height:max(self.height,column.preferred-height);
+        column := VerticalLayout {
+            width:list.width;height:self.preferred-height;
+            alignment:start;padding:0px;spacing:28px;
+            if root.rows.length == 0: Text {
+                width:list.width;height:self.preferred-height;
+                text:root.italian ? "Nessun comando rapido disponibile nella lingua selezionata." : "No quick commands are available in the selected language.";
+                font-size:28px;color:Theme.text;wrap:word-wrap;
+            }
+            for row in root.rows: Rectangle {
+                width:list.width;height:title.preferred-height + phrases.preferred-height + 29px;
+                title := Text {
+                    x:0px;y:0px;width:parent.width;height:self.preferred-height;
+                    text:row.title;font-size:28px;font-weight:500;color:Theme.accent;wrap:word-wrap;
+                }
+                phrases := Text {
+                    y:title.height + 12px;width:parent.width;height:self.preferred-height;
+                    text:row.phrases;font-size:24px;color:Theme.text;wrap:word-wrap;
+                }
+                Rectangle {y:parent.height - 1px;width:parent.width;height:1px;background:Theme.line;}
+            }
+            Text {width:list.width;height:self.preferred-height;text:root.italian ? "Come usarli" : "How to use them";font-size:28px;font-weight:500;color:Theme.accent;}
+            Text {width:list.width;height:self.preferred-height;text:root.italian ? "{durata}: per esempio dieci minuti, un’ora e mezza.\n{ora}: per esempio alle sette, alle sette e mezza.\n{percentuale}: per esempio cinquanta per cento." : "{duration}: for example ten minutes, an hour and a half.\n{time}: for example at seven, at seven thirty.\n{percent}: for example fifty percent.";font-size:24px;color:Theme.text-2;wrap:word-wrap;}
+            Text {width:list.width;height:self.preferred-height;text:root.italian ? "Durante una risposta o un avviso puoi dire «Stop» o «Basta», se i comandi di arresto sono attivi." : "During a response or an alert, say “Stop” or “Basta” if stop-word recognition is enabled.";font-size:24px;color:Theme.text-2;wrap:word-wrap;}
+            Text {width:list.width;height:self.preferred-height;text:root.italian ? "Comandi rapidi eseguiti sul dispositivo. La ricerca dei podcast e la musica online richiedono la rete." : "Quick commands run on this device. Podcast discovery and online playback need a network connection.";font-size:24px;color:Theme.text-2;wrap:word-wrap;}
+            Text {width:list.width;height:self.preferred-height;text:root.italian ? "Per domande e richieste diverse, il dispositivo usa Home Assistant. I comandi rapidi vengono riconosciuti solo nella lingua selezionata e con il microfono disponibile." : "For other questions and requests, the device uses Home Assistant. Quick commands use the selected language and require an available microphone.";font-size:24px;color:Theme.text-2;wrap:word-wrap;}
+            Rectangle {height:12px;}
+        }
+    }
+    // The rail stays outside the text column; its thumb always has a visible minimum size.
+    if root.extent > 0px: Rectangle {
+        x:752px;y:list.y;width:4px;height:list.height;border-radius:2px;background:Theme.line;
+        Rectangle {
+            width:parent.width;height:max(44px,parent.height * list.height / list.content-height);
+            y:(parent.height - self.height) * root.offset / root.extent;
+            border-radius:2px;background:Theme.accent;
+        }
+    }
+    Rectangle {x:Grid.col-x;y:1112px;width:Grid.col-width;height:1px;background:Theme.line;}
+    PillButton {
+        x:Grid.col-x;y:1144px;width:208px;height:72px;
+        label:root.italian ? "↑ Su" : "↑ Up";
+        enabled-touch:root.offset > 0px;opacity:self.enabled-touch ? 1 : 0.35;
+        clicked=>{list.content-y=min(0px,list.content-y + list.height - 96px);}
+    }
+    Text {
+        x:288px;y:1144px;width:224px;height:72px;
+        text:root.offset <= 0px ? (root.italian ? "Inizio" : "Start") : root.offset >= root.extent ? (root.italian ? "Fine" : "End") : root.progress + "%";
+        font-size:24px;color:Theme.text-2;horizontal-alignment:center;vertical-alignment:center;
+    }
+    PillButton {
+        x:528px;y:1144px;width:208px;height:72px;
+        label:root.italian ? "Giù ↓" : "Down ↓";
+        enabled-touch:root.offset < root.extent;opacity:self.enabled-touch ? 1 : 0.35;
+        clicked=>{list.content-y=max(-root.extent,list.content-y - list.height + 96px);}
+    }
+}

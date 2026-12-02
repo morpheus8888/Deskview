@@ -1,0 +1,275 @@
+"""Main entry point for the Bluetooth Proxy."""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import fcntl
+import ipaddress
+import logging
+import signal
+import socket
+import struct
+import subprocess
+
+from zeroconf import IPVersion
+from zeroconf.asyncio import AsyncServiceInfo, AsyncZeroconf
+
+from . import EMULATED_ESPHOME_VERSION
+from .api_server import APIServer
+from .ble_manager import BLEManager
+
+logger = logging.getLogger(__name__)
+
+UNKNOWN_MAC = "00:00:00:00:00:00"
+BT_MAC_RETRY_INTERVAL = 5.0
+
+
+def resolve_bind(bind: str) -> str:
+    """Resolve an IPv4 address or Linux interface's primary IPv4 at startup."""
+    try:
+        address = ipaddress.ip_address(bind)
+    except ValueError:
+        try:
+            socket.if_nametoindex(bind)
+        except OSError as exc:
+            raise ValueError(
+                f"{bind!r} is not a valid IP address or an existing interface"
+            ) from exc
+
+        # Linux SIOCGIFADDR returns the interface's primary IPv4 address.
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            try:
+                result = fcntl.ioctl(
+                    sock.fileno(), 0x8915, struct.pack("256s", bind.encode())
+                )
+            except OSError as exc:
+                raise ValueError(
+                    f"Cannot get IPv4 address for interface {bind!r}: {exc}"
+                ) from exc
+        address = ipaddress.IPv4Address(result[20:24])
+
+    if not isinstance(address, ipaddress.IPv4Address):
+        raise ValueError("--bind supports IPv4 addresses only")
+    if (
+        address.is_unspecified
+        or address.is_multicast
+        or str(address) == "255.255.255.255"
+    ):
+        raise ValueError("--bind requires a specific local unicast IPv4 address")
+
+    # Reject unavailable addresses before waiting for Bluetooth or advertising.
+    local_ip = str(address)
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        try:
+            sock.bind((local_ip, 0))
+        except OSError as exc:
+            raise ValueError(f"Cannot bind to {local_ip}: {exc}") from exc
+    return local_ip
+
+
+def get_local_ip() -> str:
+    """Get the primary local IP address."""
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        return ip
+    except Exception:
+        return "127.0.0.1"
+
+
+def get_bt_mac(adapter: str | None = None) -> str:
+    """Get the Bluetooth adapter MAC address."""
+    try:
+        result = subprocess.run(
+            ["bluetoothctl", "show"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        for line in result.stdout.splitlines():
+            line = line.strip()
+            if line.startswith("Controller") and ":" in line:
+                parts = line.split()
+                if len(parts) >= 2:
+                    return parts[1]
+    except Exception:
+        pass
+
+    # Fall back to reading from sysfs
+    try:
+        with open("/sys/class/bluetooth/hci0/address") as f:
+            return f.read().strip().upper()
+    except Exception:
+        return UNKNOWN_MAC
+
+
+async def wait_for_bt_mac(adapter: str | None = None) -> str:
+    """Block until the adapter MAC can be read.
+
+    The MAC is the device identity Home Assistant stores, so starting before
+    bluetoothd / the adapter is up and advertising 00:00:00:00:00:00 makes HA
+    flag the proxy as a conflicting device.
+    """
+    mac = get_bt_mac(adapter)
+    if mac != UNKNOWN_MAC:
+        return mac
+    logger.warning(
+        f"Bluetooth adapter MAC not available yet (is bluetoothd running and "
+        f"the adapter powered?); retrying every {int(BT_MAC_RETRY_INTERVAL)}s"
+    )
+    while mac == UNKNOWN_MAC:
+        await asyncio.sleep(BT_MAC_RETRY_INTERVAL)
+        mac = get_bt_mac(adapter)
+    return mac
+
+
+async def register_mdns(
+    name: str, port: int, mac: str, bind_address: str | None = None
+) -> tuple[AsyncZeroconf, AsyncServiceInfo]:
+    """Register the service via mDNS so Home Assistant can discover it."""
+    local_ip = bind_address if bind_address is not None else get_local_ip()
+    logger.info("Advertising mDNS on %s:%d", local_ip, port)
+
+    # ESPHome devices advertise as _esphomelib._tcp.local.
+    info = AsyncServiceInfo(
+        "_esphomelib._tcp.local.",
+        f"{name}._esphomelib._tcp.local.",
+        addresses=[socket.inet_aton(local_ip)],
+        port=port,
+        properties={
+            "version": EMULATED_ESPHOME_VERSION,
+            "mac": mac.replace(":", "").lower(),
+            "platform": "linux",
+            "network": "wifi",
+            "api_encryption": "",
+        },
+        server=f"{name}.local.",
+    )
+
+    if bind_address is None:
+        zc = AsyncZeroconf(ip_version=IPVersion.V4Only)
+    else:
+        zc = AsyncZeroconf(interfaces=[bind_address], ip_version=IPVersion.V4Only)
+    await zc.async_register_service(info)
+    return zc, info
+
+
+async def async_main(args: argparse.Namespace) -> None:
+    """Async main entry point."""
+    if args.bind_address is not None:
+        logger.info("Network bind: %s -> %s", args.bind, args.bind_address)
+    bt_mac = await wait_for_bt_mac(args.adapter)
+    logger.info("Bluetooth MAC: %s", bt_mac)
+
+    ble_manager = BLEManager(
+        max_connections=args.max_connections,
+        adapter=args.adapter,
+    )
+
+    server = APIServer(
+        ble_manager=ble_manager,
+        name=args.name,
+        friendly_name=args.friendly_name,
+        mac_address=bt_mac,
+        bt_mac_address=bt_mac,
+        port=args.port,
+        host=args.bind_address or "0.0.0.0",
+    )
+
+    # Register mDNS
+    zc, service_info = await register_mdns(
+        args.name, args.port, bt_mac, args.bind_address
+    )
+
+    # Start BLE scanning
+    await ble_manager.start_scanning()
+
+    # Start API server
+    await server.start()
+
+    # Wait for shutdown signal
+    stop_event = asyncio.Event()
+    loop = asyncio.get_running_loop()
+
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        loop.add_signal_handler(sig, stop_event.set)
+
+    logger.info("Bluetooth Proxy '%s' is running", args.name)
+    await stop_event.wait()
+
+    # Cleanup
+    logger.info("Shutting down...")
+    await server.stop()
+    await ble_manager.cleanup()
+    await zc.async_unregister_service(service_info)
+    await zc.async_close()
+    logger.info("Shutdown complete")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description="ESPHome-compatible Bluetooth Proxy for Raspberry Pi"
+    )
+    parser.add_argument(
+        "--name",
+        default="bt-proxy",
+        help="Device name (default: bt-proxy)",
+    )
+    parser.add_argument(
+        "--friendly-name",
+        default="Bluetooth Proxy",
+        help="Friendly name (default: Bluetooth Proxy)",
+    )
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=6053,
+        help="API server port (default: 6053)",
+    )
+    parser.add_argument(
+        "--bind",
+        default=None,
+        metavar="IPV4_OR_INTERFACE",
+        help=(
+            "Bind the API and mDNS to an IPv4 address or Linux interface "
+            "(e.g. 10.5.1.5 or enp3s0). Interface names use their primary IPv4 "
+            "at startup. Default: all IPv4 interfaces."
+        ),
+    )
+    parser.add_argument(
+        "--max-connections",
+        type=int,
+        default=3,
+        help="Max concurrent BLE connections (default: 3)",
+    )
+    parser.add_argument(
+        "--adapter",
+        default=None,
+        help="Bluetooth adapter (e.g. hci0). Uses default if not specified.",
+    )
+    parser.add_argument(
+        "--log-level",
+        default="INFO",
+        choices=["DEBUG", "INFO", "WARNING", "ERROR"],
+        help="Log level (default: INFO)",
+    )
+
+    args = parser.parse_args()
+    try:
+        args.bind_address = resolve_bind(args.bind) if args.bind is not None else None
+    except ValueError as exc:
+        parser.error(str(exc))
+
+    logging.basicConfig(
+        level=getattr(logging, args.log_level),
+        format="%(asctime)s %(levelname)s [%(name)s] %(message)s",
+    )
+
+    asyncio.run(async_main(args))
+
+
+if __name__ == "__main__":
+    main()

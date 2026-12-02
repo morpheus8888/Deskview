@@ -1,0 +1,4363 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Andrea Mattera
+
+// Alfred Vertical: an 800x1280 desk without the character's stage.
+// The clock and three home actions stay above an 800x600 Home Assistant panel.
+// The remaining pages retain the original controls, words and visual theme.
+//
+// The character gives the poses, its colours and its phrases; fonts, icons, words and the rest
+// belong to the body. Fonts: Inter (OFL 1.1), subsets in ../fixtures/fonts ("Inter Tnum": the
+// same with tabular digits). Icons: design/icons.slint (Material Design Icons, Apache-2.0).
+// Everything shown comes from Rust (crates/home-companion/src/ui/); the defaults are the live preview's.
+
+import { VoiceHelp, VoiceHelpRow } from "voice-help.slint";
+import { HomeAgenda } from "home-agenda.slint";
+import "../fixtures/fonts/Inter-Light-subset.ttf";
+import "../fixtures/fonts/Inter-Regular-subset.ttf";
+import "../fixtures/fonts/Inter-Medium-subset.ttf";
+import "../fixtures/fonts/Inter-Light-tnum-subset.ttf";
+import "../fixtures/fonts/Inter-Regular-tnum-subset.ttf";
+import { Theme, Grid } from "design/tokens.slint";
+import { Icons } from "design/icons.slint";
+import { BrandIcons } from "design/brands.slint";
+import {
+    Icon, BareButton, PrimaryButton, PillButton, InfoCard, TimerCard, NowPlayingCard, PageHeader,
+    Tile, SectionTitle, Row, Group, TimerLine, AlarmLine, ChatUser, ChatCharacter, ChatSeparator,
+    Step, Stepper, Chip, Dialog, Separator, VolumeHud, GlyphButton, ControlTile, LevelBar, Feedback
+} from "design/components.slint";
+import { CasaScreen, CasaBridge } from "casa.slint";
+export { CasaBridge, CasaMenuRow } from "casa.slint";
+export { Feedback } from "design/components.slint";
+import { MusicCatalog, MusicRow } from "music.slint";
+import { PodcastVideo } from "podcast-video.slint";
+import { RadioAppearance } from "retrodeck.slint";
+import { WifiSettings, WifiRow } from "wifi.slint";
+export { WifiRow } from "wifi.slint";
+import { FrigateSettings } from "frigate.slint";
+import { CalendarSettings, CalendarRow } from "calendars.slint";
+import { PodcastSources } from "podcast-sources.slint";
+import { HardwareSwitchGuide } from "hardware-guide.slint";
+export { MusicRow } from "music.slint";
+
+// A card of the home's middle band, in priority order (Rust picks at most three):
+// "status" (the body's own problem), "setup" (Home Assistant needs the user), "message", "reminder" (due, OK), "timer", "more" (more
+// timers), "alarm", "upcoming" (next reminder), "shopping", "music",
+// "answer" (the last long answer).
+// One tile of the control center: `key` picks its icon ("wifi", "bluetooth", "airplay", "mic",
+// "night", "ha"); the words come from the body (crates/home-companion/src/ui/control.rs).
+export struct ControlRow {
+    key: string,
+    label: string,
+    status: string,
+    on: bool,
+    enabled: bool,
+    tappable: bool,
+}
+
+export struct CardRow {
+    kind: string,
+    title: string,
+    text: string,
+    left: string,
+    remaining: float,
+    paused: bool,
+}
+
+// A timer of the timers page.
+export struct TimerRow {
+    id: string,
+    name: string,
+    detail: string,
+    left: string,
+    remaining: float,
+    paused: bool,
+}
+
+// An alarm: `days` as a sentence ("Lunedì – venerdì").
+export struct AlarmRow {
+    id: int,
+    time: string,
+    days: string,
+    on: bool,
+}
+
+// A line of the conversations page: "sep" (a session: "Oggi · 14:02 · Home Assistant"),
+// "user" or "character".
+export struct ChatRow {
+    kind: string,
+    text: string,
+}
+
+// A fact Alfred remembers ("Ricordi"): its text and the day it was written ("5 nov").
+export struct MemoryRow {
+    id: int,
+    text: string,
+    date: string,
+}
+
+// A reminder still to come ("Ricordi"): "domani 18:00", what.
+export struct JobRow {
+    id: int,
+    when: string,
+    text: string,
+}
+
+// An open item of the shopping list (Home Assistant's `todo` entity).
+export struct ShopRow {
+    uid: string,
+    text: string,
+}
+
+// A check of Settings → Home Assistant: level 0 ok, 1 warn, 2 bad, 3 skipped, 4 not checked;
+// `repair` = a "Repair" on the row (it puts back a choice changed in Home Assistant).
+export struct HaRow {
+    id: string,
+    label: string,
+    detail: string,
+    level: int,
+    repair: bool,
+}
+
+// A language of the first start's welcome page: its code and its name in itself.
+export struct WelcomeRow {
+    code: string,
+    name: string,
+}
+
+// A Home Assistant found on the network (first start): the name it announces, its address.
+export struct FindRow {
+    name: string,
+    url: string,
+}
+
+export struct LanguageRow {
+    code: string,
+    name: string,
+    selected: bool,
+}
+
+// The body's words in the user's language (locales/*.toml, `[text]`, same names).
+export struct Words {
+    ha_short: string,
+    talk: string,
+    stop: string,
+    ok: string,
+    more: string,
+    conversations: string,
+    music: string,
+    timers_alarms: string,
+    settings: string,
+    language: string,
+    new_timer: string,
+    new_alarm: string,
+    start: string,
+    save: string,
+    cancel: string,
+    close: string,
+    retry: string,
+    later: string,
+    start_over: string,
+    clear: string,
+    clear_question: string,
+    clear_text: string,
+    chat_empty: string,
+    timers_section: string,
+    alarms_section: string,
+    timers_empty: string,
+    alarms_empty: string,
+    minutes: string,
+    undo: string,
+    plus_minute: string,
+    timer_finished: string,
+    touch_to_stop: string,
+    section_device: string,
+    brains: string,
+    save_conversations: string,
+    volume: string,
+    screen: string,
+    info: string,
+    suspend: string,
+    suspend_row: string,
+    suspend_hint: string,
+    suspend_question: string,
+    suspend_text: string,
+    night_mode: string,
+    dnd_hint: string,
+    dnd_setup_hint: string,
+    dnd_link_hint: string,
+    dnd_duration: string,
+    dnd_fifteen: string,
+    dnd_hour: string,
+    dnd_always: string,
+    dnd_follow_label: string,
+    motion_label: string,
+    motion_settings: string,
+    motion_mode_generic: string,
+    motion_mode_human: string,
+    motion_mode_hint: string,
+    motion_sensitivity: string,
+    motion_sensitivity_hint: string,
+    motion_debug: string,
+    motion_debug_person: string,
+    motion_debug_cat: string,
+    motion_debug_generic: string,
+    motion_debug_idle: string,
+    motion_debug_error: string,
+    motion_debug_accepted: string,
+    motion_debug_ignored: string,
+    motion_debug_applied: string,
+
+    motion_timeout: string,
+    motion_hint: string,
+    dimming_label: string,
+    camera_closed_title: string,
+    camera_closed_hint: string,
+    hardware_switch_label: string,
+    hardware_switch_hint: string,
+    hardware_switch_ack: string,
+    mic_blocked_title: string,
+    mic_blocked_hint: string,
+    setup_title: string,
+    setup_subtitle: string,
+    setup_step1: string,
+    setup_step2: string,
+    setup_step3: string,
+    ha_unavailable: string,
+    ha_unavailable_text: string,
+    error_hint: string,
+    alarm: string,
+    memories: string,
+    memories_row: string,
+    memories_about: string,
+    memories_notes: string,
+    memories_facts: string,
+    memories_empty: string,
+    reminders_section: string,
+    reminders: string,
+    reminders_empty: string,
+    delete_question: string,
+    forget_all: string,
+    forget_question: string,
+    forget_text: string,
+    shopping: string,
+    shopping_empty: string,
+    ha_intro: string,
+    ha_configure: string,
+    ha_check: string,
+    ha_repair: string,
+    calendar_choose: string,
+    calendar_manage: string,
+    ha_unlink: string,
+    ha_unlink_question: string,
+    ha_working_short: string,
+    ha_listening_title: string,
+    ha_listening_direct: string,
+    ha_listening_transcript: string,
+    ha_listening_direct_text: string,
+    ha_listening_transcript_text: string,
+    ha_listening_note: string,
+    ha_listening_apply: string,
+    ha_listening_unavailable: string,
+    mirror: string,
+    mirror_back: string,
+    mirror_waiting: string,
+    mirror_stop: string,
+    first_welcome: string,
+    find_title: string,
+    find_searching: string,
+    find_found: string,
+    find_none: string,
+    find_again: string,
+}
+
+// A check of Settings → Home Assistant: a coloured dot, what, the detail; "Repair" when the row
+// differs because of a choice made in Home Assistant.
+component HaCheck inherits Rectangle {
+    in property <HaRow> check;
+    in property <string> repair-label;
+    in property <bool> enabled: true;
+    callback repair();
+    height: max(76px, label.preferred-height + detail.preferred-height + 32px);
+    border-radius: 16px;
+    background: Theme.surface;
+    Rectangle {
+        x: 24px;
+        y: 24px;
+        width: 16px;
+        height: 16px;
+        border-radius: 8px;
+        background: root.check.level == 0 ? Theme.ok : root.check.level == 1 ? Theme.warn
+            : root.check.level == 2 ? Theme.danger : transparent;
+        border-width: root.check.level >= 3 ? 2px : 0px;
+        border-color: Theme.text-3;
+    }
+    label := Text {
+        x: 60px;
+        y: 12px;
+        width: parent.width - self.x - (root.check.repair ? 176px : 24px);
+        text: root.check.label;
+        font-size: 24px;
+        color: root.check.level >= 3 ? Theme.text-2 : Theme.text;
+        wrap: word-wrap;
+    }
+    detail := Text {
+        x: 60px;
+        y: 12px + label.preferred-height + 4px;
+        width: label.width;
+        text: root.check.detail;
+        font-size: 20px;
+        color: Theme.text-3;
+        wrap: word-wrap;
+    }
+    if root.check.repair: PillButton {
+        x: parent.width - 12px - self.width;
+        y: (parent.height - self.height) / 2;
+        width: 152px;
+        label: root.repair-label;
+        clicked => {
+            if root.enabled {
+                root.repair();
+            }
+        }
+    }
+}
+
+// A line of the "Ricordi" page with a delete control: the first tap on the cross asks
+// "Elimina?" in the row itself, the second deletes (no modal).
+component DeletableRow inherits Rectangle {
+    in property <string> text;
+    in property <string> detail;
+    in property <string> ask: "Delete?";
+    callback delete();
+    property <bool> asking: false;
+    height: max(76px, title.preferred-height + (root.detail != "" ? 30px : 0px) + 28px);
+    border-radius: 16px;
+    background: Theme.surface;
+    title := Text {
+        x: 24px;
+        y: 14px;
+        width: parent.width - 24px - 152px;
+        text: root.text;
+        font-size: 24px;
+        color: Theme.text;
+        wrap: word-wrap;
+    }
+    if root.detail != "": Text {
+        x: 24px;
+        y: 14px + title.preferred-height + 4px;
+        text: root.detail;
+        font-size: 20px;
+        color: Theme.text-3;
+    }
+    if !root.asking: GlyphButton {
+        x: parent.width - 8px - 64px;
+        y: (parent.height - 64px) / 2;
+        icon: Icons.close-36;
+        clicked => {
+            root.asking = true;
+        }
+    }
+    if root.asking: PillButton {
+        x: parent.width - 12px - self.width;
+        y: (parent.height - self.height) / 2;
+        width: 136px;
+        label: root.ask;
+        clicked => {
+            root.asking = false;
+            root.delete();
+        }
+    }
+}
+
+// An item of the shopping list: a tap ticks it (bought).
+component ShopItem inherits Rectangle {
+    in property <string> text;
+    callback done();
+    height: max(76px, label.preferred-height + 28px);
+    border-radius: 16px;
+    background: touch.pressed ? Theme.surface-2 : Theme.surface;
+    Rectangle {
+        x: 24px;
+        y: (parent.height - 32px) / 2;
+        width: 32px;
+        height: 32px;
+        border-radius: 16px;
+        border-width: 2px;
+        border-color: Theme.text-2;
+    }
+    label := Text {
+        x: 80px;
+        y: (parent.height - self.preferred-height) / 2;
+        width: parent.width - 104px;
+        text: root.text;
+        font-size: 26px;
+        color: Theme.text;
+        wrap: word-wrap;
+    }
+    touch := TouchArea {
+        clicked => {
+            root.done();
+        }
+    }
+}
+
+// A row of the setup page: an icon on the first line, the text wrapping under itself.
+component SetupRow inherits HorizontalLayout {
+    in property <image> icon;
+    in property <string> text;
+    in property <color> color;
+    // Words for sentences; anywhere for an address (a DNS name is one long word).
+    in property <TextWrap> wrap: word-wrap;
+    spacing: 12px;
+    VerticalLayout {
+        alignment: start;
+        padding-top: 4px;
+        Icon {
+            width: 28px;
+            height: 28px;
+            source: root.icon;
+            color: root.color;
+        }
+    }
+    Text {
+        horizontal-stretch: 1;
+        text: root.text;
+        font-size: 24px;
+        color: root.color;
+        wrap: root.wrap;
+        min-height: 36px;
+        vertical-alignment: center;
+    }
+}
+
+// The way home over the mirrored screen: Home Assistant's view's home button (gold ring, deep
+// fill, white house), a size smaller (72 px against 96).
+component MirrorHomeButton inherits Rectangle {
+    callback clicked;
+    in property <bool> enabled-touch: true;
+    width: 72px;
+    height: 72px;
+    border-radius: self.width / 2;
+    background: home-touch.pressed ? Theme.accent-deep.brighter(0.5) : Theme.accent-deep;
+    border-color: Theme.accent.with-alpha(0.9);
+    border-width: 2px;
+    Icon {
+        x: 19px;
+        y: 19px;
+        width: 34px;
+        height: 34px;
+        source: Icons.home-44;
+        color: Theme.text;
+    }
+    home-touch := TouchArea {
+        enabled: root.enabled-touch;
+        clicked => {
+            Feedback.back();
+            root.clicked();
+        }
+    }
+}
+
+// Explicit listening preferences, shared by first setup and the dedicated settings page.
+component ListeningOptions inherits Rectangle {
+    in property <Words> t;
+    in property <string> current;
+    in-out property <string> draft;
+    in property <bool> direct-available;
+    in property <bool> transcript-available;
+    in property <bool> busy;
+    in property <bool> show-title: true;
+    callback apply(string);
+    height: choices.preferred-height;
+    choices := VerticalLayout {
+        spacing: 8px;
+                if root.show-title: Text { text: root.t.ha-listening-title; font-size: 28px; font-weight: 500; color: Theme.text; wrap: word-wrap; }
+                for mode in ["direct", "transcript"]: Rectangle {
+                    property <bool> selected: root.draft == mode;
+                    property <bool> available: mode == "direct" ? root.direct-available : root.transcript-available;
+                    height: option-label.preferred-height + option-detail.preferred-height + 40px;
+                    background: Theme.surface;
+                    border-radius: 16px;
+                    border-width: self.selected ? 2px : 0px;
+                    border-color: Theme.accent;
+                    Rectangle {
+                        x: 20px; y: 22px; width: 22px; height: 22px; border-radius: 11px;
+                        border-width: 2px; border-color: parent.selected ? Theme.accent : Theme.text-3;
+                        background: parent.selected ? Theme.accent : transparent;
+                    }
+                    option-label := Text {
+                        x: 60px; y: 14px; width: parent.width - 80px;
+                        text: mode == "direct" ? root.t.ha-listening-direct : root.t.ha-listening-transcript;
+                        font-size: 24px; color: parent.available ? Theme.text : Theme.text-3; wrap: word-wrap;
+                    }
+                    option-detail := Text {
+                        x: 60px; y: option-label.y + option-label.preferred-height + 8px; width: parent.width - 80px;
+                        text: (mode == "direct" ? root.t.ha-listening-direct-text : root.t.ha-listening-transcript-text)
+                            + (parent.available ? "" : "\n" + root.t.ha-listening-unavailable);
+                        font-size: 20px; color: Theme.text-3; wrap: word-wrap;
+                    }
+                    TouchArea { enabled: parent.available && !root.busy; clicked => { root.draft = mode; } }
+                }
+                Text { text: root.t.ha-listening-note; font-size: 20px; color: Theme.text-3; wrap: word-wrap; }
+                PillButton {
+                    label: root.t.ha-listening-apply;
+                    enabled-touch: !root.busy && root.draft != root.current
+                        && (root.draft == "direct" ? root.direct-available : root.draft == "transcript" && root.transcript-available);
+                    clicked => { root.apply(root.draft); }
+                }
+    }
+}
+
+export component CompanionWindow inherits Window {
+    width: 800px;
+    height: 1280px;
+    title: root.character-name;
+    default-font-family: "Inter";
+    background: root.character-background;
+
+    // "home", "listening", "thinking", "speaking", "error" or "ringing".
+    in-out property <string> state: "home";
+    // From the character: the pose of the current state, already cropped (drawn 740 px tall, so
+    // every pose keeps the same scale; dimmed by Rust at night), colours, phrases.
+    in property <bool> display-awake: true;
+    in property <string> frigate-status;
+    in property <string> frigate-address;
+    in property <string> frigate-editing;
+    in property <[string]> frigate-candidates;
+    in property <bool> frigate-busy;
+    in property <bool> frigate-enabled;
+    in property <bool> frigate-configured;
+    in property <int> frigate-fps;
+    in property <int> frigate-latency;
+    in property <image> frigate-qr;
+    in property <string> frigate-qr-url;
+    in property <bool> frigate-italian:true;
+    callback frigate-action(string,int);
+    callback frigate-edit(string);
+    in property <bool> camera-enabled: false;
+    in property <image> camera-frame;
+    in property <string> camera-status: "Connecting to cameras…";
+    out property <bool> camera-wanted: root.camera-enabled && root.display-awake && root.desk && root.desk-page == "home"
+        && !CasaBridge.visible && !root.mirroring;
+    in property <image> pose;
+    // The error pose (the notice when Home Assistant's view cannot open).
+    in property <image> error-pose;
+    // An animation frame of the character, drawn instead of the pose while it is set (Rust
+    // places it where the animation's rect falls on the pose; only this box redraws).
+    in property <image> frame;
+    in property <length> frame-x;
+    in property <length> frame-y;
+    in property <length> frame-width;
+    in property <length> frame-height;
+    in property <string> character-name: "ThinkSmart View";
+    in property <color> character-background: #03050d;
+    in property <color> color-listening: #28c8e6;
+    in property <color> color-thinking: #966ef0;
+    in property <color> color-speaking: #f5aa3c;
+    in property <color> color-error: #eb4646;
+    in property <string> phrase-listening: "I'm listening…";
+    in property <string> phrase-thinking: "Let me think…";
+    in property <string> phrase-error: "I didn't understand";
+    // Shown in the home when there is nothing alive.
+    in property <string> phrase-idle: "";
+    in property <string> phrase-starting: "Starting…";
+    in property <Words> t: {
+        ha-short: "HA", talk: "Talk", stop: "Stop", ok: "OK", more: "More",
+        conversations: "Conversations", music: "Music", timers-alarms: "Timers and alarms",
+        settings: "Settings", language: "Language", new-timer: "New timer", new-alarm: "New alarm",
+        start: "Start", save: "Save", cancel: "Cancel", close: "Close", retry: "Retry",
+        later: "Later", start-over: "Start over", clear: "Clear",
+        clear-question: "Clear the conversations?",
+        clear-text: "This device will delete the conversation history.",
+        chat-empty: "No conversations yet.",
+        timers-section: "TIMERS", alarms-section: "ALARMS",
+        timers-empty: "No timers: say \"set a timer for 5 minutes\".", alarms-empty: "No alarms.",
+        minutes: "min", undo: "Undo", plus-minute: "+1 minute", timer-finished: "Timer finished",
+        touch-to-stop: "Touch anywhere to stop", section-device: "DEVICE", brains: "Brains",
+        save-conversations: "Keep conversations", volume: "Volume", screen: "Screen",
+        info: "About", suspend: "Suspend", suspend-row: "Suspend device",
+        suspend-hint: "wakes with Vol+ / Vol–", suspend-question: "Suspend the device?",
+        suspend-text: "He won't listen or play until you press Vol+ or Vol–. A running timer wakes him by itself.",
+        dnd-follow-label: "Follow Home Assistant",
+        night-mode: "Do not disturb",
+        dnd-hint: "The quick control changes the state for the chosen duration. Tap again to end the override early. The Home Assistant rule then resumes if enabled.",
+        dnd-setup-hint: "Home Assistant following is unconfigured. The quick control works locally.",
+        dnd-link-hint: "Link Home Assistant to change the following preference for your account.",
+        dnd-duration: "QUICK CONTROL DURATION",
+        dnd-fifteen: "15 minutes", dnd-hour: "1 hour", dnd-always: "No expiry",
+        motion-settings: "Motion and wake", motion-mode-generic: "Any motion", motion-mode-human: "Human movement", motion-mode-hint: "Choose what wakes the display. Cats remain in home detection.", motion-sensitivity: "Motion sensitivity", motion-sensitivity-hint: "Higher detects smaller movements. Adjust the slider and watch the live debug below.", motion-debug: "Live debug", motion-debug-person: "Person detected", motion-debug-cat: "Cat detected", motion-debug-generic: "Non-human movement", motion-debug-idle: "No movement", motion-debug-error: "Camera or recognition unavailable", motion-debug-accepted: "Wake allowed", motion-debug-ignored: "No wake", motion-debug-applied: "Applied", motion-label: "Motion", motion-timeout: "Turn off after", motion-hint: "Motion wakes the display. Touch also wakes it.", dimming-label: "Dimming",
+        mic-blocked-title: "Microphone blocked", mic-blocked-hint: "Move the physical microphone slider on the upper left edge, above Volume +.",
+        hardware-switch-label: "Physical switch", hardware-switch-hint: "The status updates when you move the physical selector.", hardware-switch-ack: "Got it",
+        camera-closed-title: "Camera covered", camera-closed-hint: "Open the physical shutter above the camera at the top left.",
+        setup-title: "Let's link Home Assistant", setup-subtitle: "It takes a minute, from your phone.",
+        setup-step1: "Scan the code with your phone: Home Assistant opens",
+        setup-step2: "Log in if asked, then authorize the connection",
+        setup-step3: "The device links automatically",
+        ha-unavailable: "Home Assistant's view\nis not available",
+        ha-unavailable-text: "Home Assistant is not answering. I retry by myself; timers and alarms keep working.",
+        error-hint: "Please try again.",
+        alarm: "Alarm",
+        memories: "Memories", memories-row: "Memories",
+        memories-about: "WHAT I KNOW ABOUT YOU", memories-notes: "NOTES", memories-facts: "MEMORIES",
+        memories-empty: "No memories saved.",
+        reminders-section: "REMINDERS", reminders: "Reminders",
+        reminders-empty: "No upcoming reminders.",
+        delete-question: "Delete?", forget-all: "Forget all",
+        forget-question: "Forget everything?",
+        forget-text: "Your profile, notes and past conversations will be deleted permanently.",
+        calendar-choose:"Choose calendars", calendar-manage:"Calendars", shopping: "Shopping", shopping-empty: "The list is empty.",
+    };
+    // The character's languages, each named in itself (Settings → Language).
+    in property <[LanguageRow]> languages: [
+        { code: "en", name: "English", selected: true },
+        { code: "it", name: "Italiano", selected: false },
+    ];
+    in property <[LanguageRow]> wake-choices: [];
+    in property <string> wake-status: "";
+    in property <string> wake-title: root.catalog-italian ? "Frase di risveglio" : "Wake phrase";
+    property <int> wake-draft: -1;
+    // The first start (no language chosen yet): one button per language, each named in itself,
+    // and "Welcome" in each of them.
+    in property <[WelcomeRow]> welcome-rows: [
+        { code: "en", name: "English" },
+        { code: "it", name: "Italiano" },
+    ];
+    in property <string> welcome-title: "Welcome · Benvenuto";
+    // The first start without Home Assistant's address: "searching", "found", "none" (nothing,
+    // or the search could not run: find-line says why) or "saving" (picked: restarting).
+    in property <string> find-state: "searching";
+    in property <[FindRow]> find-rows: [];
+    in property <string> find-line: "";
+    // The desk page: "home", "altro", "chat", "timers", "settings", "language", "screen",
+    // "music", "setup" or "notice". A conversation and a ringing timer are drawn over any page
+    // and leave it as it was.
+    in-out property <string> page: "home";
+    // Where Settings → Language goes back to: Settings, or the page that opened it (the link
+    // page, the first start's Home Assistant page).
+    in-out property <string> language-back: "settings";
+    // Where "back" goes from Ricordi and Spesa: the page they were opened from.
+    in-out property <string> page-back: "home";
+    // A dialog over the desk: "", "suspend", "new-timer", "new-alarm", "clear", "forget".
+    in-out property <string> dialog: "";
+    // Kept for the body (Settings open = the settings page).
+    in-out property <bool> settings-open: false;
+    // Simulator only: the sample notifications are hidden (key N).
+    in-out property <bool> notifications-hidden: false;
+    // The mouth on screen (from the character's `mouth`, scaled like the pose).
+    in property <length> mouth-x: 270px;
+    in property <length> mouth-y: 138px;
+    in property <length> mouth-width: 72px;
+    in property <length> mouth-height: 43px;
+    in property <string> clock: "14:25";
+    in property <string> date: "tuesday 3 november";
+    in property <string> home-weekday:"tuesday";
+    in property <string> home-date:"3 november";
+    in property <string> home-all-day;
+    in property <string> home-timed;
+    in property <string> home-more;
+    in property <int> home-calendar-count;
+    // In camera mode, critical context temporarily owns the calendar slot.
+    private property <bool> home-context-visible: root.camera-enabled && root.cards.length > 0
+        && (root.cards[0].kind=="connecting" || root.cards[0].kind=="status" || root.cards[0].kind=="setup" || root.cards[0].kind=="reminder"
+            || root.cards[0].kind=="timer" || root.cards[0].kind=="more" || root.home-calendar-count==0);
+    callback home-card-open(string);
+    home-card-open(kind)=>{
+        if kind=="timer" || kind=="more" || kind=="alarm" {root.page="timers";}
+        else if kind=="setup" || kind=="status" {root.page-back="home";root.page="ha";}
+        else if kind=="answer" {root.page="chat";}
+        else if kind=="shopping" {root.page-back="home";root.page="shopping";}
+        else if kind=="mirror" {root.page="mirror";}
+        else if kind=="ready" {root.ready-dismissed();root.home-assistant-clicked();}
+        else if kind=="upcoming" || kind=="reminder" {root.page-back="home";root.page="reminders";}
+    }
+    // The weather, only with real data from Home Assistant: its condition (Home Assistant's
+    // name: "partlycloudy") and the temperature ("14°").
+    in property <bool> weather-shown: true;
+    in property <string> weather-kind: "partlycloudy";
+    in property <string> weather-condition: "Partly cloudy";
+    in property <string> temperature: "14°";
+    // The middle band of the home: at most three, the most urgent first.
+    in property <[CardRow]> cards: [{ kind: "timer", title: "Pasta", left: "07:42", remaining: 0.77 }];
+    // Home Assistant is not connected (the HA action is dimmed; a status card says so).
+    in property <bool> offline: false;
+    // Start-up: the character's loading animation, its name, "Starting…"; no clock.
+    in property <bool> starting: false;
+    // Nothing moves by itself (the golden screenshots): the start-up line, the ringing ring.
+    in property <bool> still: false;
+    // Night mode: the clock alone, dim; its one line (the next alarm, a running timer).
+    in property <bool> night: false;
+    in property <string> night-line: "";
+    in property <bool> night-alarm: false;
+    // A conversation.
+    in property <string> heard: "";
+    in property <string> answer: "Done: the living room blind is up. It is 14 degrees outside and cloudy.";
+    // Bar heights 0..1, left to right (72 bars).
+    in property <[float]> wave: [0.05, 0.1, 0.2, 0.35, 0.5, 0.35, 0.2, 0.1, 0.05];
+    // A finished timer: its name, how long ago ("Ready for 0:12").
+    in property <string> ringing-name: "Pasta";
+    in property <string> ringing-since: "";
+    // An alarm rings, not a timer.
+    in property <bool> ringing-alarm: false;
+    // A reminder that is due, full screen (the card stays on the home until its OK).
+    in property <bool> notice-shown: false;
+    in property <string> notice-title: "Promemoria";
+    in property <string> notice-text: "";
+    in property <string> notice-when: "";
+    in property <string> notice-later: "Fra 10 min";
+    // Conversations, timers and alarms (their pages).
+    in property <[ChatRow]> chat: [];
+    in property <[TimerRow]> timer-rows: [];
+    in property <[AlarmRow]> alarm-rows: [];
+    // The days of the week, Monday first, one letter or two ("L", "M"…).
+    in property <[string]> day-letters: ["M", "T", "W", "T", "F", "S", "S"];
+    // A timer or alarm just removed: the chip with "Undo" for 5 s ("" = none).
+    in property <string> undo-text: "";
+    // Altro: what is going on in each place.
+    in property <string> tile-chat: "";
+    in property <string> tile-timers: "";
+    in property <string> tile-settings: "";
+    // Music (AirPlay later): nothing plays yet, so its tile, card and page stay hidden.
+    in property <[VoiceHelpRow]> voice-help-rows;
+    in property <string> voice-help-wake;
+    in property <int> podcast-genre;
+    in property <string> podcast-title;
+    in property <bool> podcast-favourites;
+    in property <bool> podcast-recent;
+    in property <bool> podcast-videos;
+    private property <string> podcast-sources-back: "settings";
+    in property <[string]> podcast-source-names;
+    in property <[string]> podcast-source-urls;
+    in property <[string]> podcast-catalog-names;
+    in property <[string]> podcast-catalog-details;
+    in property <[bool]> podcast-catalog-enabled;
+    in property <int> podcast-catalog-language;
+    in property <int> podcast-recent-limit;
+    in property <string> podcast-catalog-status;
+    in property <bool> podcast-catalog-busy;
+    in property <bool> podcast-music-assistant;
+    in property <bool> podcast-local-available;
+    in property <string> podcast-import-status;
+    in property <bool> podcast-import-busy;
+    in property <bool> podcast-refreshing;
+    in property <int> podcast-favourite-count;
+    in property <bool> podcast-favourite;
+    in property <bool> podcast-external;
+    in property <bool> podcast-error;
+    in property <string> podcast-publisher;
+    in property <string> podcast-description;
+    in property <image> podcast-cover;
+    in property <string> podcast-video-title;
+    in property <string> podcast-video-status;
+    in property <string> podcast-video-timeline;
+    in property <int> podcast-video-position;
+    in property <int> podcast-video-duration;
+    in property <bool> podcast-video-seekable;
+    in property <string> podcast-video-seek-message;
+    in property <bool> podcast-video-audio-only;
+    in property <bool> podcast-audio-recovery;
+    in property <bool> podcast-audio-active;
+    in property <bool> podcast-audio-seekable;
+    in property <int> podcast-audio-position;
+    in property <int> podcast-audio-duration;
+    in property <string> podcast-audio-status;
+    in property <bool> podcast-video-playing;
+    in property <bool> podcast-video-ready;
+    in property <bool> podcast-video-loading;
+    in property <bool> podcast-video-available;
+    in property <bool> minimized-podcast-visible;
+    in property <image> podcast-video-frame;
+    callback podcast-video-action(string);
+    callback podcast-video-seek(int);
+    in property <[MusicRow]> catalog-rows: [];
+    in property <int> catalog-category: 0;
+    in property <string> catalog-status: "";
+    in property <bool> catalog-busy: false;
+    in property <int> radio-skin:7;
+    in property <bool> radio-night:false;
+    in property <bool> radio-list:false;
+    in property <bool> radio-genres:false;
+    in property <int> radio-mode:0;
+    in property <int> radio-cursor:0;
+    in property <string> radio-station;
+    in property <string> radio-detail;
+    in property <string> radio-position;
+    in property <int> radio-level:0;
+    private property <string> radio-back:"music";
+    in property <int> catalog-loading: 0;
+    in property <string> catalog-loading-title;
+    in property <int> ha-badge;
+    in property <int> music-badge;
+    in property <bool> music-receiver-enabled;
+    in property <bool> music-receiver-available;
+    in property <int> frigate-badge;
+    in property <int> camera-badge:-1;
+    in property <string> frigate-diagnostic;
+    // A decoder stopped by navigation is no longer connecting. Keep real failures until recovery.
+    private property <int> frigate-decoder-attention: root.camera-badge == 1 && !root.camera-wanted ? 0 : root.camera-badge;
+    out property <int> frigate-attention: root.frigate-enabled ? (root.frigate-badge != 2 && root.camera-wanted && root.camera-badge == 0 ? 0 : max(root.frigate-badge, root.frigate-decoder-attention)) : 0;
+    out property <string> frigate-connection: !root.frigate-enabled ? (root.frigate-italian ? "Disattivato" : "Disabled")
+        : !root.frigate-configured ? (root.frigate-italian ? "Da configurare" : "Set up required")
+        : root.frigate-attention == 2 ? (root.frigate-italian ? "Non collegato" : "Disconnected")
+        : root.frigate-attention == 1 ? (root.frigate-italian ? "Da verificare" : "Check needed")
+        : (root.frigate-italian ? "Collegato" : "Connected");
+    private property <string> frigate-back:"settings";
+    private property <string> listening-back:"settings";
+    in property <bool> calendar-repair-visible;
+    in property <string> music-connection;
+    private property <string> music-connection-back: "altro";
+    in property <string> music-youtube-status;
+    in property <bool> music-youtube-busy;
+    in property <bool> music-youtube-missing;
+    in property <[string]> music-maintenance-profiles;
+    in property <string> music-maintenance-selected;
+    in property <bool> music-maintenance-can-select;
+    in property <bool> music-maintenance-enabled;
+    in property <string> music-guide-message;
+    in property <bool> music-guide-confirm;
+    in property <bool> music-guide-has-link;
+    in property <image> music-guide-qr;
+    in property <bool> music-youtube-video;
+    in property <bool> music-youtube-video-available;
+    in property <bool> music-youtube-attention;
+    in property <bool> music-check-busy;
+    in property <[HaRow]> music-checks;
+    in property <bool> catalog-previous: false;
+    in property <bool> catalog-next: false;
+    in property <string> catalog-page: "1";
+    in property <string> catalog-query: "";
+    in property <bool> catalog-italian: true;
+    in property <string> catalog-now: "";
+    in property <string> catalog-artist: "";
+    in property <bool> catalog-playing: false;
+    in property <bool> catalog-available: false;
+    in property <int> catalog-volume: 50;
+    callback catalog-action(string, int);
+    callback catalog-edit(string);
+    callback podcast-source-add(string, bool);
+    callback podcast-catalog-add(string, bool);
+    callback podcast-source-edit(string, string) -> string;
+    in property <bool> music-playing: false;
+    in property <string> music-title: "";
+    in property <string> music-artist: "";
+    in property <string> music-album: "";
+    in property <string> music-source: "";
+    // The cover (a sample drawing until something really plays).
+    in property <image> music-cover: @image-url("design/cover-sample.png");
+
+    // ---- Screen mirroring (AirPlay from a phone or a tablet; crates/home-companion/src/ui/mirror.rs): a
+    // session is on, the sender's name, its video (set by the transport on the UI thread) and
+    // that video's size in pixels (the sender's aspect ratio, at most 1280x800; it changes when
+    // the sender rotates). The page is `page == "mirror"`.
+    in property <bool> mirror-active: false;
+    in property <string> mirror-source;
+    in property <image> mirror-frame;
+    in property <length> mirror-frame-width: 368px;
+    in property <length> mirror-frame-height: 800px;
+    // The controls over a video that fills the screen are shown (Rust hides them 4 s after the
+    // last touch: mirror-poked).
+    in-out property <bool> mirror-chrome: false;
+    // The demos: the opening frozen at this point (0..1), animated below 0.
+    in property <float> mirror-freeze: -1;
+    // The character's face (the conversation bar over the mirrored video).
+    in property <image> face;
+    // Memories (home-companion-brain): present = its control socket answers (the tile, the row).
+    in property <bool> brain-present: false;
+    in property <string> memories-status: "";
+    in property <string> memories-profile: "";
+    in property <string> memories-notes: "";
+    in property <[MemoryRow]> memory-rows: [];
+    in property <[JobRow]> job-rows: [];
+    in property <[JobRow]> calendar-events: [];
+    // The shopping list (`[lists] shopping`): on = configured; its open items.
+    in property <bool> shopping-on: false;
+    in property <[ShopRow]> shop-rows: [];
+    in property <string> tile-shopping: "";
+    // Settings → Home Assistant: the checks, a status line, working, set up once.
+    in property <[HaRow]> ha-rows: [];
+    in property <string> ha-listening-current: "";
+    // Established HA diagnostics contain no input-mode configuration.
+    out property <bool> ha-listening-visible: root.desk && root.desk-page == "listening";
+    in-out property <string> ha-listening-draft: "";
+    in property <bool> ha-direct-available: false;
+    in property <bool> ha-transcript-available: false;
+    in property <string> ha-line: "";
+    in property <bool> ha-busy: false;
+    // The run asked on the screen ended well: "All set" and an OK to close it.
+    in property <bool> ha-done: false;
+    in property <bool> ha-configured: false;
+    in property <bool> ha-linked: false;
+    in property <string> tile-memories: "";
+    in property <string> tile-reminders: "";
+    in property <[CalendarRow]> calendar-rows;
+    in property <string> calendar-account;
+    in property <string> calendar-status;
+    in property <string> calendar-title;
+    in property <string> calendar-intro;
+    in property <string> calendar-refresh;
+    in property <string> calendar-save;
+    in property <bool> calendar-ready;
+    in property <bool> calendar-busy;
+    in-out property <string> calendar-back:"ha";
+    callback calendar-action(string,int);
+    in property <[WifiRow]> wifi-rows;
+    in property <string> wifi-selected;
+    in property <string> wifi-password;
+    in property <string> wifi-status;
+    in property <bool> wifi-busy;
+    in property <bool> wifi-italian: true;
+    callback wifi-action(string, int);
+    callback wifi-edit(string);
+    // Settings.
+    in property <string> language-name: "English";
+    in property <string> brains: "Home Assistant";
+    in property <string> ha-status: "";
+    in property <string> version: "";
+    in property <string> screen-status: "";
+    in property <bool> save-chat: true;
+    in property <string> dnd-status;
+    in property <bool> dnd-configured;
+    in property <bool> dnd-follow-ha;
+    in property <bool> dnd-can-set-follow;
+    in property <int> dnd-duration-minutes: 60;
+    in property <int> motion-mode: 1;
+    in property <int> motion-sensitivity: 50;
+    in property <string> motion-debug-status;
+    in property <string> motion-debug-detail;
+    in property <string> motion-debug-history;
+    in property <bool> motion-debug-active;
+    callback motion-mode-changed(int);
+    callback motion-sensitivity-changed(int);
+    in property <bool> motion-screen: true;
+    in property <int> motion-timeout-minutes: 5;
+    in property <bool> dimming: true;
+    // Setup: what the body sees (Wi-Fi, where Home Assistant is).
+    in property <string> setup-wifi: "";
+    in property <string> setup-ha: "";
+    // The link's QR code (crates/home-companion/src/ha/link.rs), drawn by the body; until it is there (or
+    // without Home Assistant's address) the sample picture.
+    in property <image> setup-qr: @image-url("design/qr-setup.png");
+    // A line under the steps: linked (gold) or what went wrong (danger); "" = none.
+    in property <string> setup-status: "";
+    in property <bool> setup-linked: false;
+    // The volume (percent) and whether its HUD is on screen (Rust hides it after 2 s).
+    in property <int> volume: 40;
+    in property <bool> volume-shown: false;
+
+    callback screenshot-requested();
+    // The state changed (keys, buttons or Rust): Rust sets the matching pose.
+    callback state-changed(string);
+    // The page changed (Rust returns home after a minute alone, and fills the page).
+    callback page-changed(string);
+    callback talk-clicked();
+    // A tap on the character (wakes the screen; on the device any touch does).
+    callback character-touched();
+    callback home-assistant-clicked();
+    callback stop-clicked();
+    // ---- The control center (pulled down from the top of the desk).
+    in-out property <bool> control-open: false;
+    in property <[ControlRow]> control-tiles: [];
+    in property <int> brightness: 50;
+    in property <bool> brightness-auto: true;
+    in property <string> brightness-label: "Auto";
+    callback control-tile(string);
+    // Opened by the pull from the top (the body fills the tiles then).
+    callback control-opened();
+    in property <bool> music-paused: false;
+    callback control-volume(int);
+    callback control-brightness(int);
+    callback control-brightness-auto();
+    callback music-toggle();
+    // A touch on the mirroring page: its controls come up (or stay) for a while.
+    callback mirror-poked();
+    callback music-next();
+    callback mirror-stop();
+    callback ready-dismissed();
+    callback music-previous();
+    callback message-ok(int);
+    callback language-chosen(string);
+    callback suspend-confirmed();
+    // Timers and alarms by touch.
+    callback timer-start(int);
+    callback timer-pause(string);
+    callback timer-cancel(string);
+    callback undo-clicked();
+    callback alarm-save(int, int, int);
+    callback alarm-toggled(int, bool);
+    callback alarm-delete(int);
+    // A ringing timer: one more minute.
+    callback snooze();
+    // The due reminder: OK (done), later (again in ten minutes).
+    callback notice-ok();
+    callback notice-snooze();
+    // Conversations: forget the context; delete the history.
+    callback chat-new();
+    callback chat-clear();
+    callback save-chat-toggled(bool);
+    callback dnd-duration-changed(int);
+    callback motion-screen-changed(bool);
+    callback motion-timeout-changed(int);
+    callback dimming-changed(bool);
+    callback setup-later();
+    // The first start: search Home Assistant again; one picked (its address).
+    callback find-search();
+    callback find-pick(string);
+    // Settings → Home Assistant: "Set up" / "Check and repair", a row's "Repair", "Unlink".
+    callback ha-check();
+    callback ha-repair(string);
+    callback ha-listening-apply(string);
+    callback ha-unlink();
+    callback ha-ok();
+    // Memories: delete one fact, forget everything (confirmed), cancel a reminder.
+    callback memory-delete(int);
+    callback memories-forget();
+    callback job-cancel(int);
+    // The shopping list: an item bought (ticked).
+    callback shop-done(string);
+    // Keys + and - in the simulator: the volume keys (+1 up, -1 down).
+    callback volume-key(int);
+    // Key N in the simulator: hide or show the sample notifications.
+    callback notifications-toggled();
+
+    property <color> state-color: root.state == "listening" ? root.color-listening
+        : root.state == "thinking" ? root.color-thinking
+        : root.state == "speaking" ? root.color-speaking
+        // Only an error is red: back at rest (the bar still sliding away) it keeps the answer's colour.
+        : root.state == "error" ? root.color-error : root.color-speaking;
+    // A conversation owns the desk, over any page.
+    property <bool> conversation: root.state == "listening" || root.state == "thinking"
+        || root.state == "speaking" || root.state == "error";
+    property <bool> ringing: root.state == "ringing";
+    // What the desk shows when nothing takes it over.
+    property <bool> noticing: root.notice-shown && !root.conversation && !root.ringing && !root.starting;
+    property <bool> desk: !root.conversation && !root.ringing && !root.starting && !root.noticing;
+    property <bool> night-home: root.night && root.desk && root.desk-page == "home";
+    property <bool> home-media-visible: root.music-playing || root.minimized-podcast-visible;
+
+    // The mirrored screen is on: only a ringing timer, a due reminder or the start-up take its
+    // place (a conversation is drawn over it, small).
+    property <bool> mirroring: root.mirror-active && root.page == "mirror" && !root.ringing
+        && !root.noticing && !root.starting;
+    // How far the page has come in (0 = away below the screen, 1 = in place): up from the bottom
+    // edge in 400 ms with Home Assistant's view curve, the home stepping back under it; down
+    // the same way when it closes or the user goes home.
+    property <float> mirror-in: root.mirroring ? 1 : 0;
+    animate mirror-in {
+        duration: 400ms;
+        easing: cubic-bezier(0.05, 0.7, 0.1, 1.0);
+    }
+    property <float> mirror-t: root.mirror-freeze >= 0 ? root.mirror-freeze : root.mirror-in;
+    // The video centred, as large as it fits without distortion (whole pixels).
+    property <float> mirror-scale: min(root.width / max(1px, root.mirror-frame-width),
+        root.height / max(1px, root.mirror-frame-height));
+    property <length> mirror-w: round(root.mirror-frame-width * root.mirror-scale / 1px) * 1px;
+    property <length> mirror-h: round(root.mirror-frame-height * root.mirror-scale / 1px) * 1px;
+    // Each black band at the sides. A portrait sender leaves wide ones (an upright phone 456 px,
+    // a tablet 340 px): the character and the controls stay there. A landscape one fills the
+    // screen: the controls come up on a tap, the conversation as Home Assistant's bar.
+    property <length> mirror-band: (root.width - root.mirror-w) / 2;
+    property <bool> mirror-sides: root.mirror-band >= 300px;
+    // How much of Alfred's own screen is covered (it steps back under Casa or the mirror).
+    property <float> covered: root.mirror-t;
+    changed state => {
+        root.dialog = "";
+        root.state-changed(root.state);
+    }
+    changed page => {
+        if (root.page != "mirror") {
+            root.page-under = root.page;
+        }
+        root.page-changed(root.page);
+    }
+    // The desk page drawn under the mirrored screen is the one it opened over: the home steps
+    // back as it was while the mirror comes in (and comes forward as it is), not an empty desk.
+    property <string> page-under: "home";
+    property <string> desk-page: root.page == "mirror" ? root.page-under : root.page;
+    // A dedicated player remains open until dismissed, whatever its playback state.
+    out property <bool> full-screen-player: root.page == "podcast-video" || root.page == "now-playing"
+        || root.page == "mirror" || (root.page == "music" && root.catalog-category == 0 && !root.radio-list);
+    changed settings-open => {
+        if (root.settings-open) {
+            root.page = "settings";
+        } else if (root.page == "settings") {
+            root.page = "home";
+        }
+    }
+
+    // The stage's geometry (Rust reads it to place the mouth).
+    out property <length> character-cx: Grid.stage-width / 2;
+    out property <length> character-top: 30px;
+    out property <length> character-height: 740px;
+    // The action band's slots (x of each 160 px wide slot).
+    property <length> slot-left: Grid.col-cx - Grid.slot-dx - Grid.slot-width / 2;
+    property <length> slot-mid: Grid.col-cx - Grid.slot-width / 2;
+    property <length> slot-right: Grid.col-cx + Grid.slot-dx - Grid.slot-width / 2;
+
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == "s" || event.text == "S") {
+                root.screenshot-requested();
+                return accept;
+            }
+            if (event.text == "1") { root.state = "home"; return accept; }
+            if (event.text == "2") { root.state = "listening"; return accept; }
+            if (event.text == "3") { root.state = "thinking"; return accept; }
+            if (event.text == "4") { root.state = "speaking"; return accept; }
+            if (event.text == "5") { root.state = "error"; return accept; }
+            if (event.text == "n" || event.text == "N") { root.notifications-toggled(); return accept; }
+            if (event.text == "+" || event.text == "=") { root.volume-key(1); return accept; }
+            if (event.text == "-") { root.volume-key(-1); return accept; }
+            reject
+        }
+    }
+    init => {
+        keys.focus();
+    }
+
+    // How much of the screen Home Assistant's view covers (0 = not shown, 1 = in place): the
+    // same way in and out as casa.slint, animated with the same duration and curve.
+    property <length> casa-len: CasaBridge.edge == "left" || CasaBridge.edge == "right" ? root.width : root.height;
+    property <length> casa-away: CasaBridge.slide;
+    animate casa-away {
+        duration: CasaBridge.slide-animated ? 400ms : 0ms;
+        easing: cubic-bezier(0.05, 0.7, 0.1, 1.0);
+    }
+    property <float> casa-cover: CasaBridge.visible ? clamp(1 - max(CasaBridge.pull, root.casa-away) / root.casa-len, 0, 1) : 0;
+
+    // ---- Everything of Alfred's own screen, in one layer: while the view comes in it steps back
+    // (scaled to 94 % around the centre, under a dark veil), and comes forward as it leaves or
+    // follows the finger of the swipe. Not drawn at all while the view covers it.
+    home-layer := Rectangle {
+        width: root.width;
+        height: root.height;
+        visible: root.covered < 0.999;
+        transform-scale: 1 - 0.06 * root.covered;
+
+    // ---- Start-up: the character's loading animation, its name, "Starting…". No clock (the time
+    // may not be set yet).
+    if root.starting && !root.conversation && !root.ringing: Rectangle {
+        Text {
+            x: Grid.col-x;
+            y: 300px;
+            width: Grid.col-width;
+            text: root.character-name;
+            font-size: 96px;
+            font-weight: 300;
+            color: Theme.text;
+            horizontal-alignment: center;
+        }
+        Text {
+            x: Grid.col-x;
+            y: 432px;
+            width: Grid.col-width;
+            text: root.phrase-starting;
+            font-size: 28px;
+            color: Theme.text-2;
+            horizontal-alignment: center;
+        }
+        // An indeterminate line: a short gold segment sliding along a hairline (start-up only).
+        Rectangle {
+            x: Grid.col-cx - 120px;
+            y: 496px;
+            width: 240px;
+            height: 4px;
+            border-radius: 2px;
+            background: Theme.line;
+            clip: true;
+            Rectangle {
+                x: root.still ? 80px : (mod(animation-tick() / 1ms, 1400) / 1400) * (parent.width + self.width) - self.width;
+                width: 80px;
+                height: 4px;
+                border-radius: 2px;
+                background: Theme.accent;
+            }
+        }
+    }
+
+    // Do Not Disturb affects automatic audio alerts only. The full home stays visible.
+    // ---- Home: the time, the context cards, the actions.
+    if (root.desk || CasaBridge.visible) && root.desk-page == "home" : Rectangle {
+        if root.camera-enabled && !CasaBridge.visible: Rectangle {
+            x: 0px;
+            y: Grid.home-height;
+            width: root.width;
+            height: root.height - self.y;
+            background: Theme.bg;
+            clip: true;
+            Image {
+                width: parent.width;
+                height: parent.height;
+                source: root.camera-frame;
+                image-fit: contain;
+            }
+            if root.camera-frame.width == 0: Text {
+                x: 48px;
+                y: (parent.height - self.height) / 2;
+                width: parent.width - 96px;
+                height: 120px;
+                text: "Birdseye\n" + root.camera-status;
+                font-size: 28px;
+                color: Theme.text-2;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                wrap: word-wrap;
+            }
+        }
+        if !CasaBridge.visible && root.home-media-visible: NowPlayingCard {
+            x: Grid.col-x; y: 400px; width: Grid.col-width; height: 88px;
+            cover: root.music-cover;
+            title: root.minimized-podcast-visible ? root.podcast-video-title : root.music-title;
+            detail: root.minimized-podcast-visible ? (root.podcast-video-status != "" ? root.podcast-video-status : "Podcast · Audio")
+                : root.music-source + (root.music-artist == "" ? "" : " · " + root.music-artist);
+            playing: root.minimized-podcast-visible ? root.podcast-video-playing : !root.music-paused;
+            next-icon: root.minimized-podcast-visible ? Icons.chevron-up-36 : Icons.skip-next-36;
+            progress: root.minimized-podcast-visible && root.podcast-video-duration > 0
+                ? root.podcast-video-position / root.podcast-video-duration : -1;
+            tapped => {if root.minimized-podcast-visible {root.podcast-video-action("restore");} else {root.page="music";}}
+            play-pause => {if root.minimized-podcast-visible {root.podcast-video-action("toggle");} else {root.music-toggle();}}
+            next => {if root.minimized-podcast-visible {root.podcast-video-action("restore");} else {root.music-next();}}
+        }
+        Text {
+            x: Grid.col-x;
+            y: 16px;
+            width: Grid.col-width;
+            text: root.clock;
+            font-family: "Inter Tnum";
+            font-size: 160px;
+            font-weight: 300;
+            letter-spacing: -2px;
+            color: Theme.text;
+            horizontal-alignment: center;
+        }
+        HorizontalLayout {
+            x:Grid.col-cx - self.width / 2;y:208px;width:min(self.preferred-width,Grid.col-width);height:32px;spacing:12px;
+            Text {text:root.home-weekday.to-uppercase();font-size:20px;font-weight:500;letter-spacing:1.2px;color:Theme.text-3;vertical-alignment:center;}
+            Rectangle {width:6px;Rectangle {x:0px;y:(parent.height - 6px) / 2;width:6px;height:6px;border-radius:3px;background:Theme.accent;}}
+            Text {text:root.home-date.to-uppercase();font-size:24px;color:Theme.text-2;vertical-alignment:center;overflow:elide;}
+            if root.weather-shown: Rectangle {
+                width: 6px;
+                Rectangle {
+                    width: 6px;
+                    height: 6px;
+                    border-radius: 3px;
+                    background: Theme.accent;
+                }
+            }
+            if root.weather-shown: Rectangle {
+                width: 24px;
+                accessible-role: text;
+                accessible-label: root.weather-condition;
+                Icon {
+                    y: 4px;
+                    width: 24px;
+                    height: 24px;
+                    color: Theme.text;
+                    source: root.weather-kind == "sunny" ? Icons.weather-sunny-32
+                        : root.weather-kind == "clear-night" ? Icons.weather-night-32
+                        : root.weather-kind == "partlycloudy" ? Icons.weather-partly-cloudy-32
+                        : root.weather-kind == "cloudy" ? Icons.weather-cloudy-32
+                        : root.weather-kind == "rainy" ? Icons.weather-rainy-32
+                        : root.weather-kind == "pouring" ? Icons.weather-pouring-32
+                        : root.weather-kind == "snowy" ? Icons.weather-snowy-32
+                        : root.weather-kind == "snowy-rainy" ? Icons.weather-snowy-rainy-32
+                        : root.weather-kind == "fog" ? Icons.weather-fog-32
+                        : root.weather-kind == "hail" ? Icons.weather-hail-32
+                        : root.weather-kind == "lightning" ? Icons.weather-lightning-32
+                        : root.weather-kind == "lightning-rainy" ? Icons.weather-lightning-rainy-32
+                        : root.weather-kind == "windy" ? Icons.weather-windy-32
+                        : root.weather-kind == "windy-variant" ? Icons.weather-windy-variant-32
+                        : Icons.alert-circle-32;
+                }
+            }
+            if root.weather-shown: Text {
+                text: root.temperature;
+                font-size: 24px;
+                color: Theme.text;
+                vertical-alignment: center;
+            }
+        }
+
+        if !CasaBridge.visible && root.home-calendar-count > 0 && !(root.home-context-visible && root.home-media-visible): HomeAgenda {
+            x:Grid.col-x;y:root.home-context-visible ? 384px : 284px;width:Grid.col-width;
+            height:!root.home-media-visible && !root.home-context-visible && root.home-all-day!="" && root.home-timed!="" ? 204px : 80px;
+            expanded:self.height > 80px;wrap-single:!root.home-media-visible && !root.home-context-visible;
+            all-day:root.home-all-day;timed:root.home-timed;more:root.home-more;
+            opened=>{root.page-back="home";root.page="reminders";}
+        }
+        if root.home-context-visible && !CasaBridge.visible && !root.notifications-hidden: Rectangle {
+            x:Grid.col-x;y:284px;width:Grid.col-width;height:88px;
+            for c[i] in root.cards: Rectangle {
+                x:0px;y:0px;visible:i==0;width:parent.width;height:88px;
+                if c.kind=="timer": TimerCard {
+                    name:c.title;detail:root.home-calendar-count>0 ? (root.catalog-italian ? "Calendario · " : "Calendar · ") + root.home-calendar-count : c.text;
+                    left:c.left;remaining:c.remaining;paused:c.paused;tapped=>{root.home-card-open(c.kind);}
+                }
+                if c.kind!="timer": InfoCard {
+                    interactive:c.kind!="connecting";
+                    icon:c.kind=="connecting" ? Icons.refresh-44 : c.kind=="status" ? Icons.cloud-off-32 : c.kind=="setup" ? Icons.view-dashboard-32 : c.kind=="alarm" ? Icons.alarm-32 : c.kind=="more" ? Icons.timer-32 : c.kind=="reminder" ? Icons.calendar-clock-32 : Icons.bell-32;
+                    icon-color:c.kind=="connecting" ? Theme.text-2 : c.kind=="status" ? Theme.danger : Theme.accent;
+                    title:c.title;text:c.text;action:c.kind=="reminder" ? root.t.ok : "";
+                    closable:c.kind=="mirror" || c.kind=="ready";
+                    action-clicked=>{root.message-ok(i);}
+                    close-clicked=>{if c.kind=="ready" {root.ready-dismissed();}else{root.mirror-stop();}}
+                    tapped=>{root.home-card-open(c.kind);}
+                }
+            }
+        }
+        // Nothing alive: the invitation, quiet, in the middle of the band.
+        if !root.camera-enabled && !CasaBridge.visible && (root.cards.length == 0 || root.notifications-hidden) && root.home-calendar-count==0 && !root.home-media-visible: Text {
+            x: Grid.col-x;
+            y: 704px;
+            width: Grid.col-width;
+            height: 288px;
+            text: root.phrase-idle;
+            font-size: 24px;
+            color: Theme.text-3;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+
+        // The context band: at most three cards, the most urgent first.
+        if !root.camera-enabled && !CasaBridge.visible && !root.notifications-hidden: VerticalLayout {
+            x: Grid.col-x;
+            y: 704px;
+            width: Grid.col-width;
+            height: 288px;
+            spacing: Grid.card-gap;
+            alignment: start;
+            for c[i] in root.cards: Rectangle {
+                height: Grid.card-height;
+                if c.kind == "timer": TimerCard {
+                    name: c.title;
+                    detail: c.text;
+                    left: c.left;
+                    remaining: c.remaining;
+                    paused: c.paused;
+                    tapped => {
+                        root.page = "timers";
+                    }
+                }
+                if c.kind == "music": NowPlayingCard {
+                    cover: root.music-cover;
+                    title: c.title;
+                    detail: c.text;
+                    playing: !c.paused;
+                    tapped => {
+                        root.page = "music";
+                    }
+                    play-pause => {
+                        root.music-toggle();
+                    }
+                    next => {
+                        root.music-next();
+                    }
+                }
+                if c.kind != "timer" && c.kind != "music": InfoCard {
+                    interactive:c.kind!="connecting";
+                    icon: c.kind == "connecting" ? Icons.refresh-44 : c.kind == "status" ? Icons.cloud-off-32
+                        : c.kind == "setup" ? Icons.view-dashboard-32
+                        : c.kind == "message" ? Icons.bell-32
+                        : c.kind == "reminder" ? Icons.calendar-clock-32
+                        : c.kind == "more" ? Icons.timer-32
+                        : c.kind == "shopping" ? Icons.cart-32
+                        : c.kind == "upcoming" ? Icons.calendar-clock-32
+                        : c.kind == "alarm" ? Icons.alarm-32
+                        : c.kind == "mirror" ? Icons.cast-connected-32
+                        : c.kind == "ready" ? Icons.check-circle-32
+                        : Icons.forum-32;
+                    icon-color: c.kind == "connecting" ? Theme.text-2 : c.kind == "status" ? Theme.danger
+                        : c.kind == "more" || c.kind == "answer" ? Theme.text-2 : Theme.accent;
+                    title: c.title;
+                    text: c.text;
+                    action: c.kind == "message" || c.kind == "reminder" ? root.t.ok : "";
+                    closable: c.kind == "mirror" || c.kind == "ready";
+                    action-clicked => {
+                        root.message-ok(i);
+                    }
+                    close-clicked => {
+                        if (c.kind == "ready") {
+                            root.ready-dismissed();
+                        } else {
+                            root.mirror-stop();
+                        }
+                    }
+                    tapped => {
+                        if (c.kind == "more") {
+                            root.page = "timers";
+                        } else if (c.kind == "setup") {
+                            root.page-back = "home";
+                            root.page = "ha";
+                        } else if (c.kind == "answer") {
+                            root.page = "chat";
+                        } else if (c.kind == "shopping") {
+                            root.page-back = "home";
+                            root.page = "shopping";
+                        } else if (c.kind == "alarm") {
+                            root.page = "timers";
+                        } else if (c.kind == "mirror") {
+                            root.page = "mirror";
+                        } else if (c.kind == "ready") {
+                            root.ready-dismissed();
+                            root.home-assistant-clicked();
+                        } else if (c.kind == "upcoming" || c.kind == "reminder") {
+                            root.page-back = "home";
+                            root.page = "reminders";
+                        }
+                    }
+                }
+            }
+        }
+
+        BareButton {
+            x: root.slot-left;
+            y: Grid.home-actions-y;
+            icon: Icons.view-dashboard-48;
+            label: root.t.ha-short;
+            enabled: !root.offline;
+            clicked => {
+                root.home-assistant-clicked();
+            }
+        }
+        PrimaryButton {
+            x: root.slot-mid;
+            y: Grid.home-actions-y;
+            icon: Icons.microphone-44;
+            label: root.t.talk;
+            clicked => {
+                root.talk-clicked();
+            }
+        }
+        BareButton {
+            x: root.slot-right;
+            y: Grid.home-actions-y;
+            icon: Icons.dots-horizontal-48;
+            label: root.t.more;
+            clicked => {
+                root.page = "altro";
+            }
+        }
+    }
+
+    // ---- A conversation: the wave in the character's colour of the state, the words, "Ferma"
+    // (in error the gold "Parla" stays, to try again).
+    if root.conversation && !CasaBridge.visible: Rectangle {
+        for v[i] in root.wave: Rectangle {
+            x: Grid.col-cx - 300px + i * (600px / root.wave.length) + (600px / root.wave.length - self.width) / 2;
+            y: 240px - self.height / 2;
+            width: 4px;
+            height: 6px + v * 168px;
+            border-radius: 2px;
+            background: root.state-color.with-alpha(0.35 + 0.65 * min(1, v * 1.6));
+        }
+        if root.state != "speaking": Text {
+            x: Grid.col-x;
+            y: root.state == "thinking" && root.heard != "" ? 356px : 376px;
+            width: Grid.col-width;
+            text: root.state == "listening" ? root.phrase-listening
+                : root.state == "thinking" ? root.phrase-thinking : root.phrase-error;
+            font-size: 48px;
+            color: Theme.text;
+            horizontal-alignment: center;
+        }
+        if root.state == "thinking" && root.heard != "": Text {
+            x: Grid.col-x + 24px;
+            y: 432px;
+            width: Grid.col-width - 48px;
+            height: 80px;
+            text: "«" + root.heard + "»";
+            font-size: 28px;
+            color: Theme.text-2;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+            overflow: elide;
+        }
+        if root.state == "error": Text {
+            x: Grid.col-x + 24px;
+            y: 448px;
+            width: Grid.col-width - 48px;
+            text: root.t.error-hint;
+            font-size: 24px;
+            color: Theme.text-2;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+        if root.state == "speaking" && root.heard != "": Text {
+            x: Grid.col-x;
+            y: 348px;
+            width: Grid.col-width;
+            text: "«" + root.heard + "»";
+            font-size: 20px;
+            color: Theme.text-3;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+        if root.state == "speaking": Text {
+            x: Grid.col-x;
+            y: 392px;
+            width: Grid.col-width;
+            height: 212px;
+            text: root.answer;
+            font-size: 34px;
+            color: Theme.text;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+            overflow: elide;
+        }
+        if root.state != "error": PrimaryButton {
+            x: root.slot-mid;
+            y: Grid.band-y;
+            stop: true;
+            label: root.t.stop;
+            tint: root.state-color;
+            fill: Theme.bg.mix(root.state-color, 0.82);
+            clicked => {
+                root.stop-clicked();
+            }
+        }
+        if root.state == "error": PrimaryButton {
+            x: root.slot-mid;
+            y: Grid.band-y;
+            icon: Icons.microphone-44;
+            label: root.t.talk;
+            clicked => {
+                root.talk-clicked();
+            }
+        }
+    }
+
+    // ---- A timer has finished: it takes over everything (the Home Assistant view included).
+    // Its name large, how long ago, "Ferma"; a touch anywhere stops it too, "+1 minuto" is the
+    // one exception.
+    if root.ringing: Rectangle {
+        TouchArea {
+            x: Grid.stage-width;
+            width: root.width - Grid.stage-width;
+            clicked => {
+                root.stop-clicked();
+            }
+        }
+        HorizontalLayout {
+            x: Grid.col-cx - self.width / 2;
+            y: 128px;
+            width: self.preferred-width;
+            height: 40px;
+            spacing: 12px;
+            Rectangle {
+                width: 32px;
+                Icon {
+                    y: 4px;
+                    width: 32px;
+                    height: 32px;
+                    source: root.ringing-alarm ? Icons.alarm-32 : Icons.timer-32;
+                    color: Theme.accent;
+                }
+            }
+            Text {
+                text: root.ringing-alarm ? root.t.alarm : root.t.timer-finished;
+                font-size: 28px;
+                color: Theme.accent;
+                vertical-alignment: center;
+            }
+        }
+        Text {
+            x: Grid.col-x;
+            y: 180px;
+            width: Grid.col-width;
+            text: root.ringing-name;
+            font-size: 96px;
+            font-weight: 300;
+            color: Theme.text;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+        Text {
+            x: Grid.col-x;
+            y: 312px;
+            width: Grid.col-width;
+            text: root.ringing-since;
+            font-family: "Inter Tnum";
+            font-size: 34px;
+            color: Theme.text-2;
+            horizontal-alignment: center;
+        }
+        Text {
+            x: Grid.col-x;
+            y: 548px;
+            width: Grid.col-width;
+            text: root.t.touch-to-stop;
+            font-size: 24px;
+            color: Theme.text-3;
+            horizontal-alignment: center;
+        }
+        // The gold disc breathes while it rings: one ring, alpha only.
+        breath := Rectangle {
+            property <bool> strong: false;
+            x: root.slot-mid + 20px;
+            y: Grid.band-y - 12px;
+            width: 120px;
+            height: 120px;
+            border-radius: 60px;
+            border-width: 2px;
+            border-color: Theme.accent.with-alpha(self.strong ? 0.45 : 0.15);
+            animate border-color { duration: 800ms; easing: ease-in-out; }
+        }
+        Timer {
+            interval: 800ms;
+            running: !root.still;
+            triggered => {
+                breath.strong = !breath.strong;
+            }
+        }
+        BareButton {
+            x: root.slot-left;
+            y: Grid.band-y;
+            icon: Icons.plus-48;
+            label: root.t.plus-minute;
+            clicked => {
+                root.snooze();
+            }
+        }
+        PrimaryButton {
+            x: root.slot-mid;
+            y: Grid.band-y;
+            stop: true;
+            label: root.t.stop;
+            clicked => {
+                root.stop-clicked();
+            }
+        }
+    }
+
+    // ---- A reminder is due: it takes the desk (not a conversation or a ringing timer). Its
+    // words large, when it was for, "OK" (done) and "in ten minutes"; no touch elsewhere stops
+    // it, so a passing hand does not lose it.
+    if root.noticing: Rectangle {
+        // The time now, small at the top right as on the pages: "Ore 16:00" reads against it.
+        Text {
+            x: Grid.col-x + Grid.col-width - self.width;
+            y: Grid.header-y;
+            width: self.preferred-width;
+            height: 64px;
+            text: root.clock;
+            font-family: "Inter Tnum";
+            font-size: 28px;
+            color: Theme.text-2;
+            vertical-alignment: center;
+        }
+        HorizontalLayout {
+            x: Grid.col-cx - self.width / 2;
+            y: 112px;
+            width: self.preferred-width;
+            height: 40px;
+            spacing: 12px;
+            Rectangle {
+                width: 32px;
+                Icon {
+                    y: 4px;
+                    width: 32px;
+                    height: 32px;
+                    source: Icons.calendar-clock-32;
+                    color: Theme.accent;
+                }
+            }
+            Text {
+                text: root.notice-title;
+                font-size: 28px;
+                color: Theme.accent;
+                vertical-alignment: center;
+            }
+        }
+        Text {
+            x: Grid.col-x;
+            y: 172px;
+            width: Grid.col-width;
+            height: 264px;
+            text: root.notice-text;
+            font-size: root.notice-text.character-count > 60 ? 48px : 64px;
+            font-weight: 400;
+            color: Theme.text;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            wrap: word-wrap;
+            overflow: elide;
+        }
+        Text {
+            x: Grid.col-x;
+            y: 452px;
+            width: Grid.col-width;
+            text: root.notice-when;
+            font-family: "Inter Tnum";
+            font-size: 30px;
+            color: Theme.text-2;
+            horizontal-alignment: center;
+        }
+        // The gold disc breathes, like a ringing timer but slower: it waits, it does not ring.
+        notice-breath := Rectangle {
+            property <bool> strong: false;
+            x: root.slot-mid + 20px;
+            y: Grid.band-y - 12px;
+            width: 120px;
+            height: 120px;
+            border-radius: 60px;
+            border-width: 2px;
+            border-color: Theme.accent.with-alpha(self.strong ? 0.45 : 0.12);
+            animate border-color { duration: 1400ms; easing: ease-in-out; }
+        }
+        Timer {
+            interval: 1400ms;
+            running: !root.still;
+            triggered => {
+                notice-breath.strong = !notice-breath.strong;
+            }
+        }
+        BareButton {
+            x: root.slot-left;
+            y: Grid.band-y;
+            icon: Icons.timer-plus-48;
+            label: root.notice-later;
+            clicked => {
+                root.notice-snooze();
+            }
+        }
+        PrimaryButton {
+            x: root.slot-mid;
+            y: Grid.band-y;
+            icon: Icons.check-44;
+            label: root.t.ok;
+            clicked => {
+                root.notice-ok();
+            }
+        }
+    }
+
+    // ---- "Altro": native destinations. Keep the upper HA status tile and centered Talk action.
+    if root.desk && root.desk-page == "altro": altro-page := Rectangle {
+        PageHeader {
+            x: Grid.col-x;
+            y: Grid.header-y;
+            title: root.t.more;
+            clock: root.clock;
+            back => {
+                root.page = "home";
+            }
+        }
+        // Two columns; five or six tiles: three rows of compact ones. Six at most: what plays
+        // gives its tile up when everything else is there (it has its card on the home).
+        // Seven or eight: four rows of dense ones.
+        property <int> n-fixed: 7 + (root.brain-present ? 2 : 0) + (root.shopping-on ? 1 : 0);
+        property <bool> music-tile: true;
+        property <int> n-tiles: self.n-fixed + (self.music-tile ? 1 : 0);
+        property <bool> compact: self.n-tiles > 4;
+        property <bool> dense: self.n-tiles > 6;
+        property <length> row-step: self.dense ? 124px : self.compact ? 160px : 220px;
+        property <int> i-settings: self.music-tile ? 3 : 2;
+        property <int> i-ha: self.i-settings + 1;
+        property <int> i-music-connection: self.i-ha + 1;
+        property <int> i-frigate: self.i-music-connection + 1;
+        property <int> i-voice-help: self.i-frigate + 1;
+        property <int> i-memories: self.i-voice-help + 1;
+        property <int> i-reminders: self.i-memories + 1;
+        property <int> i-shopping: self.i-memories + (root.brain-present ? 2 : 0);
+        Tile {
+            x: Grid.col-x;
+            y: 128px;
+            compact: parent.compact;
+            dense: parent.dense;
+            icon: Icons.forum-48;
+            label: root.t.conversations;
+            status: root.tile-chat;
+            clicked => {
+                root.page = "chat";
+            }
+        }
+        Tile {
+            x: Grid.col-x + 348px;
+            y: 128px;
+            compact: parent.compact;
+            dense: parent.dense;
+            icon: Icons.timer-48;
+            label: root.t.timers-alarms;
+            status: root.tile-timers;
+            clicked => {
+                root.page = "timers";
+            }
+        }
+        if altro-page.music-tile: Tile {
+            x: Grid.col-x;
+            y: 128px + parent.row-step;
+            compact: parent.compact;
+            dense: parent.dense;
+            icon: Icons.music-note-48;
+            label: root.t.music;
+            status: root.music-playing ? root.music-title : (root.catalog-italian ? "Sfoglia e ascolta" : "Browse and play");
+            clicked => {
+                root.page = "music";
+            }
+        }
+        Tile {
+            x: Grid.col-x + mod(parent.i-settings, 2) * 348px;
+            y: 128px + floor(parent.i-settings / 2) * parent.row-step;
+            compact: parent.compact;
+            dense: parent.dense;
+            icon: Icons.cog-48;
+            label: root.t.settings;
+            status: root.tile-settings;
+            clicked => {
+                root.page = "settings";
+            }
+        }
+        // Home Assistant: the setup's checks (linked), else the QR code.
+        Tile {
+            x: Grid.col-x + mod(parent.i-ha, 2) * 348px;
+            y: 128px + floor(parent.i-ha / 2) * parent.row-step;
+            compact: parent.compact;
+            dense: parent.dense;
+            icon: Icons.view-dashboard-48;
+            label: "Home Assistant";
+            status: root.ha-status;
+            attention-level: root.ha-badge;
+            clicked => {
+                root.page-back = "altro";
+                root.page = root.ha-linked ? "ha" : "setup";
+            }
+        }
+        Tile {
+            x: Grid.col-x + mod(parent.i-music-connection, 2) * 348px;
+            y: 128px + floor(parent.i-music-connection / 2) * parent.row-step;
+            compact: parent.compact; dense: parent.dense;
+            icon: Icons.cast-audio-32;
+            label: "Music Assistant";
+            status: root.music-connection;
+            attention-level: root.music-badge;
+            clicked => {root.music-connection-back="altro";root.page="music-connection";}
+        }
+        Tile {
+            x:Grid.col-x + mod(parent.i-frigate,2) * 348px;
+            y:128px + floor(parent.i-frigate / 2) * parent.row-step;
+            compact:parent.compact;dense:parent.dense;
+            icon:BrandIcons.frigate-48;label:"Frigate";
+            status:root.frigate-connection;
+            attention-level:root.frigate-attention;
+            clicked=>{root.page="frigate";}
+        }
+        Tile {
+            x:Grid.col-x + mod(parent.i-voice-help, 2) * 348px;
+            y:128px + floor(parent.i-voice-help / 2) * parent.row-step;
+            compact:parent.compact;dense:parent.dense;icon:Icons.microphone-44;
+            label:root.catalog-italian ? "Comandi vocali" : "Voice commands";
+            status:root.catalog-italian ? "Tutte le frasi rapide" : "All quick phrases";
+            clicked=>{root.page="voice-help";}
+        }
+        if root.brain-present: Tile {
+            x: Grid.col-x + mod(parent.i-memories, 2) * 348px;
+            y: 128px + floor(parent.i-memories / 2) * parent.row-step;
+            compact: parent.compact;
+            dense: parent.dense;
+            icon: Icons.brain-48;
+            label: root.t.memories;
+            status: root.tile-memories;
+            clicked => {
+                root.page-back = "altro";
+                root.page = "memories";
+            }
+        }
+        if root.brain-present: Tile {
+            x: Grid.col-x + mod(parent.i-reminders, 2) * 348px;
+            y: 128px + floor(parent.i-reminders / 2) * parent.row-step;
+            compact: parent.compact;
+            dense: parent.dense;
+            icon: Icons.calendar-clock-48;
+            label: root.t.reminders;
+            status: root.tile-reminders;
+            clicked => {
+                root.page-back = "altro";
+                root.page = "reminders";
+            }
+        }
+        if root.shopping-on: Tile {
+            x: Grid.col-x + mod(parent.i-shopping, 2) * 348px;
+            y: 128px + floor(parent.i-shopping / 2) * parent.row-step;
+            compact: parent.compact;
+            dense: parent.dense;
+            icon: Icons.cart-48;
+            label: root.t.shopping;
+            status: root.tile-shopping;
+            clicked => {
+                root.page-back = "altro";
+                root.page = "shopping";
+            }
+        }
+        PrimaryButton {
+            x: root.slot-mid;
+            y: Grid.band-y;
+            icon: Icons.microphone-44;
+            label: root.t.talk;
+            clicked => {
+                root.talk-clicked();
+            }
+        }
+    }
+
+    if root.desk && root.desk-page == "voice-help": VoiceHelp {
+        clock:root.clock;italian:root.catalog-italian;wake:root.voice-help-wake;rows:root.voice-help-rows;
+        back=>{root.page="altro";}
+    }
+
+    // ---- Conversations: what was said, newest at the bottom; it scrolls inside the middle band.
+    if root.desk && root.desk-page == "chat": Rectangle {
+        PageHeader {
+            x: Grid.col-x;
+            y: Grid.header-y;
+            title: root.t.conversations;
+            clock: root.clock;
+            back => {
+                root.page = "altro";
+            }
+        }
+        if root.chat.length == 0: Text {
+            x: Grid.col-x;
+            y: Grid.page-y;
+            width: Grid.col-width;
+            height: Grid.page-height;
+            text: root.t.chat-empty;
+            font-size: 24px;
+            color: Theme.text-3;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            wrap: word-wrap;
+        }
+        chat-list := Flickable {
+            x: Grid.col-x;
+            y: Grid.page-y;
+            width: Grid.col-width;
+            height: Grid.page-height;
+            content-height: max(self.height, lines.preferred-height);
+            // Newest at the bottom: starts scrolled to the end (a flick replaces this binding).
+            content-y: min(0px, self.height - self.content-height);
+            lines := VerticalLayout {
+                y: max(0px, chat-list.height - self.preferred-height);
+                width: chat-list.width;
+                spacing: 16px;
+                for line in root.chat: Rectangle {
+                    height: line.kind == "sep" ? 40px : line.kind == "user" ? user.height : char.height;
+                    if line.kind == "sep": ChatSeparator {
+                        width: parent.width;
+                        text: line.text;
+                    }
+                    user := ChatUser {
+                        width: parent.width;
+                        visible: line.kind == "user";
+                        text: line.kind == "user" ? line.text : "";
+                    }
+                    char := ChatCharacter {
+                        width: parent.width;
+                        visible: line.kind == "character";
+                        text: line.kind == "character" ? line.text : "";
+                    }
+                }
+            }
+        }
+        // Older lines fade out under the header (one small gradient, not over the whole list).
+        Rectangle {
+            x: Grid.col-x;
+            y: Grid.page-y;
+            width: Grid.col-width;
+            height: 48px;
+            background: @linear-gradient(180deg, Theme.bg 0%, Theme.bg.with-alpha(0) 100%);
+        }
+        BareButton {
+            x: root.slot-left;
+            y: Grid.band-y;
+            icon: Icons.message-plus-48;
+            label: root.t.start-over;
+            clicked => {
+                root.chat-new();
+            }
+        }
+        PrimaryButton {
+            x: root.slot-mid;
+            y: Grid.band-y;
+            icon: Icons.microphone-44;
+            label: root.t.talk;
+            clicked => {
+                root.talk-clicked();
+            }
+        }
+        BareButton {
+            x: root.slot-right;
+            y: Grid.band-y;
+            icon: Icons.delete-48;
+            label: root.t.clear;
+            enabled: root.chat.length > 0;
+            clicked => {
+                root.dialog = "clear";
+            }
+        }
+    }
+
+    // ---- Timers and alarms: what runs and what is set; new ones by touch or by voice.
+    if root.desk && root.desk-page == "timers": Rectangle {
+        PageHeader {
+            x: Grid.col-x;
+            y: Grid.header-y;
+            title: root.t.timers-alarms;
+            clock: root.clock;
+            back => {
+                root.page = "altro";
+            }
+        }
+        Flickable {
+            x: Grid.col-x;
+            y: Grid.page-y;
+            width: Grid.col-width;
+            height: Grid.page-height;
+            content-height: max(self.height, timers-col.preferred-height);
+            timers-col := VerticalLayout {
+                alignment: start;
+                spacing: 8px;
+                SectionTitle {
+                    x: 8px;
+                    text: root.t.timers-section;
+                }
+                if root.timer-rows.length == 0: Text {
+                    height: 56px;
+                    text: root.t.timers-empty;
+                    font-size: 24px;
+                    color: Theme.text-3;
+                    vertical-alignment: center;
+                }
+                if root.timer-rows.length > 0: Group {
+                    height: root.timer-rows.length * 96px;
+                    for tr[i] in root.timer-rows: TimerLine {
+                        y: i * 96px;
+                        width: parent.width;
+                        first: i == 0;
+                        name: tr.name;
+                        detail: tr.detail;
+                        left: tr.left;
+                        remaining: tr.remaining;
+                        paused: tr.paused;
+                        pause-resume => {
+                            root.timer-pause(tr.id);
+                        }
+                        cancel => {
+                            root.timer-cancel(tr.id);
+                        }
+                    }
+                }
+                Rectangle {
+                    height: 8px;
+                }
+                SectionTitle {
+                    text: root.t.alarms-section;
+                }
+                if root.alarm-rows.length == 0: Text {
+                    height: 56px;
+                    text: root.t.alarms-empty;
+                    font-size: 24px;
+                    color: Theme.text-3;
+                    vertical-alignment: center;
+                }
+                if root.alarm-rows.length > 0: Group {
+                    height: root.alarm-rows.length * 88px;
+                    for a[i] in root.alarm-rows: AlarmLine {
+                        y: i * 88px;
+                        width: parent.width;
+                        first: i == 0;
+                        time: a.time;
+                        days: a.days;
+                        on: a.on;
+                        toggled(v) => {
+                            root.alarm-toggled(a.id, v);
+                        }
+                        delete => {
+                            root.alarm-delete(a.id);
+                        }
+                    }
+                }
+            }
+        }
+        BareButton {
+            x: root.slot-left;
+            y: Grid.band-y;
+            icon: Icons.timer-plus-48;
+            label: root.t.new-timer;
+            clicked => {
+                root.dialog = "new-timer";
+            }
+        }
+        PrimaryButton {
+            x: root.slot-mid;
+            y: Grid.band-y;
+            icon: Icons.microphone-44;
+            label: root.t.talk;
+            clicked => {
+                root.talk-clicked();
+            }
+        }
+        BareButton {
+            x: root.slot-right;
+            y: Grid.band-y;
+            icon: Icons.alarm-plus-48;
+            label: root.t.new-alarm;
+            clicked => {
+                root.dialog = "new-alarm";
+            }
+        }
+    }
+
+    // ---- Settings: grouped rows; Language and Screen open their own page, Suspend a question.
+    if root.desk && root.desk-page == "settings": Rectangle {
+        PageHeader {
+            x: Grid.col-x;
+            y: Grid.header-y;
+            title: root.t.settings;
+            clock: root.clock;
+            back => {
+                root.page = "home";
+            }
+        }
+        Flickable {
+            x: Grid.col-x;
+            y: Grid.page-y;
+            width: Grid.col-width;
+            // No action band here: the rows go down to the bottom of the screen.
+            height: root.height - Grid.page-y - 16px;
+            content-height: max(self.height, settings-col.preferred-height);
+            settings-col := VerticalLayout {
+                alignment: start;
+                spacing: 8px;
+                SectionTitle {
+                    text: root.catalog-italian ? "ASSISTENTE" : "ASSISTANT";
+                }
+                Group {
+                    height: 6 * 76px;
+                    Row {
+                        y: 380px; width: parent.width; icon: Icons.weather-night-28;
+                        label: root.t.night-mode;
+                        clicked => { root.page = "dnd-settings"; }
+                    }
+                    Row {
+                        y: 228px; width: parent.width; icon: Icons.volume-high-28;
+                        label: root.t.ha-listening-title;
+                        value: root.ha-listening-current == "direct" ? root.t.ha-listening-direct
+                            : root.ha-listening-current == "transcript" ? root.t.ha-listening-transcript : "";
+                        clicked => { root.listening-back="settings";root.page = root.ha-linked ? "listening" : "setup"; }
+                    }
+                    Row {
+                        y: 152px;
+                        width: parent.width;
+                        icon: Icons.brain-28;
+                        label: root.t.memories-row;
+                        value: root.tile-memories;
+                        clicked => {
+                            root.page-back = "settings";
+                            root.page = "memories";
+                        }
+                    }
+
+                    Row {
+                        y: 304px;
+                        width: parent.width;
+                        icon: Icons.microphone-44;
+                        label: root.wake-title;
+                        value: root.character-name;
+                        clicked => { root.wake-draft = -1; root.page = "wake-settings"; }
+                    }
+                    Row {
+                        y: 0;
+                        width: parent.width;
+                        first: true;
+                        icon: Icons.translate-28;
+                        label: root.t.language;
+                        value: root.language-name;
+                        clicked => {
+                            root.language-back = "settings";
+                            root.page = "language";
+                        }
+                    }
+                    Row {
+                        y: 76px;
+                        width: parent.width;
+                        kind: "toggle";
+                        icon: Icons.forum-32;
+                        label: root.t.save-conversations;
+                        on: root.save-chat;
+                        toggled(v) => {
+                            root.save-chat-toggled(v);
+                        }
+                    }
+                }
+                Rectangle {
+                    height: 8px;
+                }
+                SectionTitle {text:root.catalog-italian ? "COLLEGAMENTI" : "CONNECTIONS";}
+                Group {
+                    height:5 * 76px;
+                    Row {y:0px;width:parent.width;first:true;icon:Icons.view-dashboard-48;label:"Home Assistant";
+                        clicked=>{root.page="ha-settings";}}
+                    Row {y:76px;width:parent.width;icon:Icons.calendar-clock-32;label:root.t.calendar-manage;
+                        clicked=>{root.calendar-back="settings";root.page="calendars";}}
+                    Row {y:152px;width:parent.width;icon:Icons.view-dashboard-48;label:"Frigate";
+                        clicked=>{root.frigate-back="settings";root.page="frigate-settings";}}
+                    Row {y:228px;width:parent.width;icon:Icons.music-note-32;label:"Music Assistant";
+                        clicked=>{root.page="music-settings";}}
+                    Row {y:304px;width:parent.width;icon:Icons.music-note-32;label:"Podcast";
+                        clicked=>{root.podcast-sources-back="settings";root.page="podcast-sources";}}
+                }
+                Rectangle {height:8px;}
+                SectionTitle {
+                    text: root.t.section-device;
+                }
+                Group {
+                    height: 6 * 76px;
+                    Row {
+                        y: 0;
+                        width: parent.width;
+                        first: true;
+                        kind: "";
+                        icon: Icons.volume-high-28;
+                        label: root.t.volume;
+                        value: root.volume + "%";
+                    }
+                    Row {
+                        y: 76px;
+                        width: parent.width;
+                        icon: Icons.brightness-6-28;
+                        label: root.t.screen;
+                        value: root.screen-status;
+                        clicked => {
+                            root.page = "screen";
+                        }
+                    }
+                    Row {
+                        y: 152px;
+                        width: parent.width;
+                        kind: "";
+                        icon: Icons.information-28;
+                        label: root.t.info;
+                        value: root.version;
+                    }
+                    Row {
+                        y:380px;width:parent.width;icon:Icons.music-note-32;
+                        label:root.catalog-italian ? "Aspetto radio" : "Radio appearance";
+                        clicked=>{root.radio-back="settings";root.page="radio-appearance";}
+                    }
+                    Row {
+                        y: 304px;
+                        width: parent.width;
+                        icon: Icons.wifi-32;
+                        label: "Wi-Fi";
+                        clicked => {root.page="wifi";}
+                    }
+                    Row {
+                        y: 228px;
+                        width: parent.width;
+                        icon: Icons.power-sleep-28;
+                        label: root.t.suspend-row;
+                        value: root.t.suspend-hint;
+                        clicked => {
+                            root.dialog = "suspend";
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if root.desk && root.desk-page == "podcast-sources": PodcastSources {
+        clock:root.clock; italian:root.catalog-italian; names:root.podcast-source-names;
+        urls:root.podcast-source-urls; status:root.podcast-import-status; busy:root.podcast-import-busy;
+        music-assistant:root.podcast-music-assistant; local-available:root.podcast-local-available;
+        initial-tab: root.podcast-sources-back == "music-settings" ? 2 : 0;
+        video-only: root.podcast-sources-back == "music";
+        catalog-names:root.podcast-catalog-names; catalog-details:root.podcast-catalog-details;
+        catalog-enabled:root.podcast-catalog-enabled; catalog-language:root.podcast-catalog-language;
+        recent-limit:root.podcast-recent-limit; catalog-status:root.podcast-catalog-status;
+        catalog-busy:root.podcast-catalog-busy;
+        add-catalog(url, gpodder) => { root.podcast-catalog-add(url, gpodder); }
+        preference(action, index) => { root.catalog-action(action, index); }
+        back => { root.page = root.podcast-sources-back; }
+        add(url) => { root.podcast-source-add(url, root.podcast-sources-back == "music"); }
+        remove(index) => { root.catalog-action("podcast-source-remove", index); }
+        output(index) => { root.catalog-action("podcast-output", index); }
+        edit(text, key) => { root.podcast-source-edit(text, key) }
+    }
+    if root.desk && root.desk-page == "wifi": WifiSettings {
+        clock:root.clock; rows:root.wifi-rows; selected:root.wifi-selected;
+        password:root.wifi-password; status:root.wifi-status; busy:root.wifi-busy; italian:root.wifi-italian;
+        back=>{root.page="settings";}
+        action(a,i)=>{root.wifi-action(a,i);}
+        edit(k)=>{root.wifi-edit(k);}
+    }
+
+    // The mode chooser is reached deliberately from Settings, never left in diagnostics.
+    if root.desk && root.desk-page == "listening": Rectangle {
+        PageHeader {
+            x: Grid.col-x; y: Grid.header-y; title: root.t.ha-listening-title; clock: root.clock;
+            back => { root.page = root.listening-back; }
+        }
+        Flickable {
+            x: Grid.col-x; y: Grid.page-y; width: Grid.col-width;
+            height: root.height - Grid.page-y - 24px;
+            content-height: max(self.height, listening-col.preferred-height);
+            listening-col := VerticalLayout {
+                alignment: start; spacing: 12px;
+                if root.ha-line != "": Text {
+                    text: root.ha-line; font-size: 22px; color: Theme.text-2; wrap: word-wrap;
+                }
+                ListeningOptions {
+                    t: root.t; current: root.ha-listening-current; draft <=> root.ha-listening-draft;
+                    direct-available: root.ha-direct-available; transcript-available: root.ha-transcript-available;
+                    busy: root.ha-busy; show-title: false;
+                    apply(mode) => { root.ha-listening-apply(mode); }
+                }
+            }
+        }
+    }
+
+    // ---- Settings → Home Assistant: one row per check of the setup after the QR link.
+    if root.desk && root.desk-page == "ha": Rectangle {
+        PageHeader {
+            x: Grid.col-x;
+            y: Grid.header-y;
+            title: "Home Assistant";
+            clock: root.clock;
+            back => {
+                root.page = root.page-back;
+            }
+        }
+        Flickable {
+            x: Grid.col-x;
+            y: Grid.page-y;
+            width: Grid.col-width;
+            height: Grid.page-height;
+            content-height: max(self.height, ha-col.preferred-height);
+            ha-col := VerticalLayout {
+                alignment: start;
+                spacing: 8px;
+                if !root.ha-done && (!root.ha-configured || root.ha-line != ""): Text {
+                    text: root.ha-line != "" ? root.ha-line : root.t.ha-intro;
+                    font-size: 22px;
+                    color: root.ha-busy ? Theme.accent : Theme.text-2;
+                    wrap: word-wrap;
+                }
+                // The final OK: a green line that cannot be missed.
+                if root.ha-done: Rectangle {
+                    height: 72px;
+                    border-radius: 16px;
+                    background: Theme.ok.with-alpha(0.16);
+                    border-width: 2px;
+                    border-color: Theme.ok;
+                    Icon {
+                        x: 20px;
+                        y: 22px;
+                        width: 28px;
+                        height: 28px;
+                        source: Icons.check-28;
+                        color: Theme.ok;
+                    }
+                    Text {
+                        x: 60px;
+                        width: parent.width - 80px;
+                        height: parent.height;
+                        text: root.ha-line;
+                        font-size: 26px;
+                        font-weight: 500;
+                        color: Theme.text;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                }
+                for r in root.ha-rows: HaCheck {
+                    check: r;
+                    repair-label: r.id=="calendar" ? root.t.calendar-manage : root.t.ha-repair;
+                    enabled: !root.ha-busy;
+                    repair => {
+                        if r.id=="calendar" {root.calendar-back="ha";}
+                        root.ha-repair(r.id);
+                    }
+                }
+            }
+        }
+        PrimaryButton {
+            x: root.slot-mid;
+            y: Grid.band-y;
+            spinning: root.ha-busy;
+            enabled: !root.ha-busy;
+            icon: root.ha-busy || (root.ha-configured && !root.ha-done) ? Icons.refresh-44 : Icons.check-44;
+            label: root.ha-busy ? root.t.ha-working-short : root.ha-done ? root.t.ok
+                : root.ha-configured ? root.t.ha-check : root.t.ha-configure;
+            clicked => {
+                if root.ha-done {
+                    root.ha-ok();
+                } else if !root.ha-busy {
+                    root.ha-check();
+                }
+            }
+        }
+    }
+
+    // ---- Memories (home-companion-brain): reminders still to come, what Alfred knows about the user, his
+    // notes and the facts he remembers, each deletable; "Dimentica tutto" in the action band.
+    if root.desk && root.desk-page == "memories": Rectangle {
+        PageHeader {
+            x: Grid.col-x;
+            y: Grid.header-y;
+            title: root.t.memories;
+            clock: root.clock;
+            back => {
+                root.page = root.page-back;
+            }
+        }
+        Flickable {
+            x: Grid.col-x;
+            y: Grid.page-y;
+            width: Grid.col-width;
+            height: Grid.page-height;
+            content-height: max(self.height, mem-col.preferred-height);
+            mem-col := VerticalLayout {
+                alignment: start;
+                spacing: 8px;
+                Text {
+                    text: root.memories-status;
+                    font-size: 20px;
+                    color: Theme.text-3;
+                    wrap: word-wrap;
+                }
+                if root.memories-profile != "": SectionTitle {
+                    text: root.t.memories-about;
+                }
+                if root.memories-profile != "": Rectangle {
+                    height: profile-text.preferred-height + 28px;
+                    border-radius: 16px;
+                    background: Theme.surface;
+                    profile-text := Text {
+                        x: 24px;
+                        y: 14px;
+                        width: parent.width - 48px;
+                        text: root.memories-profile;
+                        font-size: 22px;
+                        color: Theme.text-2;
+                        wrap: word-wrap;
+                    }
+                }
+                if root.memories-notes != "": SectionTitle {
+                    text: root.t.memories-notes;
+                }
+                if root.memories-notes != "": Rectangle {
+                    height: notes-text.preferred-height + 28px;
+                    border-radius: 16px;
+                    background: Theme.surface;
+                    notes-text := Text {
+                        x: 24px;
+                        y: 14px;
+                        width: parent.width - 48px;
+                        text: root.memories-notes;
+                        font-size: 22px;
+                        color: Theme.text-2;
+                        wrap: word-wrap;
+                    }
+                }
+                if root.memory-rows.length > 0: SectionTitle {
+                    text: root.t.memories-facts;
+                }
+                for m in root.memory-rows: DeletableRow {
+                    text: m.text;
+                    detail: m.date;
+                    ask: root.t.delete-question;
+                    delete => {
+                        root.memory-delete(m.id);
+                    }
+                }
+                if root.brain-present && root.memory-rows.length == 0 && root.memories-profile == ""
+                    && root.memories-notes == "": Text {
+                    height: 120px;
+                    text: root.t.memories-empty;
+                    font-size: 24px;
+                    color: Theme.text-3;
+                    vertical-alignment: center;
+                    wrap: word-wrap;
+                }
+            }
+        }
+        PrimaryButton {
+            x: root.slot-mid;
+            y: Grid.band-y;
+            icon: Icons.microphone-44;
+            label: root.t.talk;
+            clicked => {
+                root.talk-clicked();
+            }
+        }
+        BareButton {
+            x: root.slot-right;
+            y: Grid.band-y;
+            icon: Icons.delete-48;
+            label: root.t.forget-all;
+            enabled: root.brain-present && (root.memory-rows.length > 0 || root.memories-profile != ""
+                || root.memories-notes != "");
+            clicked => {
+                root.dialog = "forget";
+            }
+        }
+    }
+
+    // ---- Promemoria: home-companion-brain's reminders still to come (a reminder is not a memory, nor a timer
+    // or an alarm: its own page), soonest first; a row asks before it is deleted.
+    if root.desk && root.desk-page == "reminders": Rectangle {
+        PageHeader {
+            x: Grid.col-x;
+            y: Grid.header-y;
+            title: root.t.reminders;
+            clock: root.clock;
+            back => {
+                root.page = root.page-back;
+            }
+        }
+        if root.calendar-repair-visible: PillButton {
+            x:Grid.col-x;y:Grid.page-y;width:Grid.col-width;height:64px;
+            label:root.t.calendar-choose;
+            clicked=>{root.calendar-back="reminders";root.page="calendars";}
+        }
+        Flickable {
+            x: Grid.col-x;
+            y: Grid.page-y + (root.calendar-repair-visible ? 80px : 0px);
+            width: Grid.col-width;
+            height: Grid.page-height - (root.calendar-repair-visible ? 80px : 0px);
+            content-height: max(self.height, rem-col.preferred-height);
+            rem-col := VerticalLayout {
+                alignment: start;
+                spacing: 8px;
+                if root.calendar-events.length > 0: SectionTitle {text:root.catalog-italian ? "CALENDARIO" : "CALENDAR";}
+                for e in root.calendar-events: Rectangle {
+                    height:120px;
+                    if e.id > 0: DeletableRow {width:parent.width;text:e.text;detail:e.when;ask:root.t.delete-question;delete=>{root.job-cancel(e.id);}}
+                    if e.id <= 0: Rectangle {
+                        height:120px;border-radius:16px;background:Theme.surface;
+                        Text {x:20px;y:14px;width:parent.width - 40px;height:56px;text:e.text;font-size:25px;color:Theme.text;wrap:word-wrap;overflow:elide;}
+                        Text {x:20px;y:78px;width:parent.width - 40px;height:28px;text:e.when;font-size:21px;color:Theme.text-2;overflow:elide;}
+                    }
+                }
+                if root.job-rows.length > 0 && root.calendar-events.length > 0: SectionTitle {text:root.t.reminders.to-uppercase();}
+                for j in root.job-rows: DeletableRow {
+                    text: j.text;
+                    detail: j.when;
+                    ask: root.t.delete-question;
+                    delete => {
+                        root.job-cancel(j.id);
+                    }
+                }
+                if root.job-rows.length == 0 && root.calendar-events.length == 0: Text {
+                    height: 120px;
+                    text: root.t.reminders-empty;
+                    font-size: 24px;
+                    color: Theme.text-3;
+                    vertical-alignment: center;
+                    wrap: word-wrap;
+                }
+            }
+        }
+        PrimaryButton {
+            x: root.slot-mid;
+            y: Grid.band-y;
+            icon: Icons.microphone-44;
+            label: root.t.talk;
+            clicked => {
+                root.talk-clicked();
+            }
+        }
+    }
+
+    if root.desk && root.desk-page == "calendars": CalendarSettings {
+        title:root.calendar-title;clock:root.clock;account:root.calendar-account;
+        intro:root.calendar-intro;status:root.calendar-status;rows:root.calendar-rows;
+        refresh:root.calendar-refresh;save:root.calendar-save;ready:root.calendar-ready;busy:root.calendar-busy;
+        back=>{root.page=root.calendar-back;}
+        action(a,i)=>{root.calendar-action(a,i);}
+    }
+
+    // ---- The shopping list (Home Assistant's `todo` entity): open items, a tap ticks one.
+    if root.desk && root.desk-page == "shopping": Rectangle {
+        PageHeader {
+            x: Grid.col-x;
+            y: Grid.header-y;
+            title: root.t.shopping;
+            clock: root.clock;
+            back => {
+                root.page = root.page-back;
+            }
+        }
+        if root.shop-rows.length == 0: Text {
+            x: Grid.col-x;
+            y: Grid.page-y;
+            width: Grid.col-width;
+            height: Grid.page-height;
+            text: root.t.shopping-empty;
+            font-size: 24px;
+            color: Theme.text-3;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+        Flickable {
+            x: Grid.col-x;
+            y: Grid.page-y;
+            width: Grid.col-width;
+            height: Grid.page-height;
+            content-height: max(self.height, shop-col.preferred-height);
+            shop-col := VerticalLayout {
+                alignment: start;
+                spacing: 8px;
+                for item in root.shop-rows: ShopItem {
+                    text: item.text;
+                    done => {
+                        root.shop-done(item.uid);
+                    }
+                }
+            }
+        }
+        PrimaryButton {
+            x: root.slot-mid;
+            y: Grid.band-y;
+            icon: Icons.microphone-44;
+            label: root.t.talk;
+            clicked => {
+                root.talk-clicked();
+            }
+        }
+    }
+
+    if root.desk && root.desk-page == "wake-settings": Rectangle {
+        PageHeader {
+            x: Grid.col-x; y: Grid.header-y; title: root.wake-title; clock: root.clock;
+            back => { root.page = "settings"; }
+        }
+        Flickable {
+            x: Grid.col-x; y: Grid.page-y; width: Grid.col-width; height: Grid.page-height;
+            content-height: max(self.height, wake-content.preferred-height);
+            wake-content := VerticalLayout {
+                alignment: start;
+                spacing: 12px;
+                Text {
+                    text: root.wake-status != "" ? root.wake-status :
+                          root.wake-choices.length <= 1 ?
+                          (root.catalog-italian ? "Sono disponibili i modelli installati sul dispositivo." : "Installed models appear here.") :
+                          (root.catalog-italian ? "La scelta imposta anche il nome del dispositivo." : "Your choice also sets the device name.");
+                    color: Theme.text;
+                    font-size: 24px;
+                    wrap: word-wrap;
+                }
+                Group {
+                    height: root.wake-choices.length * 76px;
+                    for row[i] in root.wake-choices: Row {
+                        y: i * 76px; width: parent.width; first: i == 0;
+                        kind: "check"; label: row.name; value: row.code;
+                        on: root.wake-draft < 0 ? row.selected : root.wake-draft == i;
+                        clicked => { root.wake-draft = i; }
+                    }
+                }
+            }
+        }
+        PrimaryButton {
+            x: root.slot-mid; y: Grid.band-y; icon: Icons.check-44;
+            label: root.catalog-italian ? "Salva e riavvia" : "Save and restart";
+            enabled: root.wake-draft >= 0;
+            clicked => { root.catalog-action("wake-apply", root.wake-draft); root.wake-draft = -1; }
+        }
+    }
+
+    // ---- Settings → Language.
+    if root.desk && root.desk-page == "language": Rectangle {
+        PageHeader {
+            x: Grid.col-x;
+            y: Grid.header-y;
+            title: root.t.language;
+            clock: root.clock;
+            back => {
+                root.page = root.language-back;
+            }
+        }
+        Group {
+            x: Grid.col-x;
+            y: Grid.page-y + 16px;
+            width: Grid.col-width;
+            height: root.languages.length * 76px;
+            for l[i] in root.languages: Row {
+                y: i * 76px;
+                width: parent.width;
+                first: i == 0;
+                kind: "check";
+                label: l.name;
+                on: l.selected;
+                clicked => {
+                    root.language-chosen(l.code);
+                    root.page = root.language-back;
+                }
+            }
+        }
+    }
+
+    if root.desk && root.desk-page == "dnd-settings": Rectangle {
+        PageHeader {
+            x: Grid.col-x; y: Grid.header-y; title: root.t.night-mode; clock: root.clock;
+            back => { root.page = "settings"; }
+        }
+        Flickable {
+            x: Grid.col-x; y: Grid.page-y; width: Grid.col-width; height: Grid.page-height;
+            content-height: max(self.height, dnd-content.preferred-height);
+            dnd-content := VerticalLayout {
+                alignment: start;
+                spacing: 16px;
+                Text {
+                    text: root.t.dnd-hint;
+                    font-size: 24px; color: Theme.text-3; wrap: word-wrap;
+                }
+                if root.dnd-configured: Group {
+                    height: 2 * 76px;
+                    Row {
+                        y: 0; width: parent.width; first: true;
+                        kind: root.dnd-can-set-follow ? "toggle" : "";
+                        label: root.t.dnd-follow-label; on: root.dnd-follow-ha;
+                        toggled(v) => { root.control-tile(v ? "dnd-auto" : "dnd-manual"); }
+                    }
+                    Row {
+                        y: 76px; width: parent.width; kind: "";
+                        label: root.dnd-status;
+                    }
+                }
+                if !root.dnd-can-set-follow: Text {
+                    text: root.dnd-configured ? root.t.dnd-link-hint : root.t.dnd-setup-hint;
+                    font-size: 24px; color: Theme.text-3; wrap: word-wrap;
+                }
+                SectionTitle { text: root.t.dnd-duration; }
+                Group {
+                    height: 3 * 76px;
+                    Row {
+                        y: 0; width: parent.width; first: true; kind: "check";
+                        label: root.t.dnd-fifteen; on: root.dnd-duration-minutes == 15;
+                        clicked => { root.dnd-duration-changed(15); }
+                    }
+                    Row {
+                        y: 76px; width: parent.width; kind: "check";
+                        label: root.t.dnd-hour; on: root.dnd-duration-minutes == 60;
+                        clicked => { root.dnd-duration-changed(60); }
+                    }
+                    Row {
+                        y: 152px; width: parent.width; kind: "check";
+                        label: root.t.dnd-always; on: root.dnd-duration-minutes == 0;
+                        clicked => { root.dnd-duration-changed(0); }
+                    }
+                }
+            }
+        }
+    }
+
+    // ---- Display controls.
+    if root.desk && root.desk-page == "screen": Rectangle {
+        PageHeader {
+            x: Grid.col-x;
+            y: Grid.header-y;
+            title: root.t.screen;
+            clock: root.clock;
+            back => {
+                root.page = "settings";
+            }
+        }
+        Group {
+            x: Grid.col-x;
+            y: Grid.page-y + 16px;
+            width: Grid.col-width;
+            height: 340px;
+            Row {
+                y: 0; width: parent.width; first: true; kind: "toggle";
+                icon: Icons.account-voice-28; label: root.t.motion-label; on: root.motion-screen;
+                toggled(v) => { root.motion-screen-changed(v); }
+            }
+            Row {y:88px;width:parent.width;label:root.t.motion-settings;
+                clicked=>{root.page="motion";}}
+            Row { y: 176px; width: parent.width; kind: ""; label: root.t.motion-timeout; }
+            Stepper {
+                x: parent.width - 16px - self.width; y: 182px;
+                value-width: 108px; font-size: 32px;
+                value: root.motion-timeout-minutes + " min";
+                step(d) => { root.motion-timeout-changed(max(1, min(60, root.motion-timeout-minutes + d))); }
+            }
+            Row {
+                y: 264px; width: parent.width; kind: "toggle";
+                icon: Icons.brightness-6-28; label: root.t.dimming-label; on: root.dimming;
+                toggled(v) => { root.dimming-changed(v); }
+            }
+        }
+        Text {
+            x: Grid.col-x + 8px; y: Grid.page-y + 374px;
+            width: Grid.col-width - 16px; text: root.t.motion-hint;
+            font-size: 24px; color: Theme.text-3; wrap: word-wrap;
+        }
+    }
+
+    // Live motion calibration; all changes apply without restarting the camera.
+    if root.desk && root.desk-page == "motion": Rectangle {
+        PageHeader {x:Grid.col-x;y:Grid.header-y;title:root.t.motion-settings;clock:root.clock;back=>{root.page="screen";}}
+        Flickable {
+            x:Grid.col-x;y:Grid.page-y;width:Grid.col-width;height:Grid.page-height;
+            content-height:max(self.height,motion-column.preferred-height);
+            motion-column:=VerticalLayout {
+                spacing:18px;alignment:start;
+                Group {height:164px;
+                    Row {y:0;width:parent.width;first:true;kind:"check";on:root.motion-mode==0;label:root.t.motion-mode-generic;clicked=>{root.motion-mode-changed(0);}}
+                    Row {y:88px;width:parent.width;kind:"check";on:root.motion-mode==1;label:root.t.motion-mode-human;clicked=>{root.motion-mode-changed(1);}}
+                }
+                Text {text:root.t.motion-mode-hint;font-size:24px;color:Theme.text-3;wrap:word-wrap;}
+                Text {text:root.t.motion-sensitivity;font-size:28px;color:Theme.text;}
+                LevelBar {level:root.motion-sensitivity;value:root.motion-sensitivity+"%";icon:Icons.account-voice-28;changed(v)=>{root.motion-sensitivity-changed(v);}}
+                Text {text:root.t.motion-sensitivity-hint;font-size:24px;color:Theme.text-3;wrap:word-wrap;}
+                Rectangle {height:160px;border-radius:16px;background:root.motion-debug-active?Theme.accent-deep:Theme.surface;
+                    VerticalLayout {padding:20px;spacing:10px;
+                        Text {text:root.motion-debug-status;font-size:28px;color:Theme.text;wrap:word-wrap;}
+                        Text {text:root.motion-debug-detail;font-size:22px;color:Theme.text-2;wrap:word-wrap;}
+                    }
+                }
+                Text {text:root.t.motion-debug;font-size:26px;color:Theme.text;}
+                Text {text:root.motion-debug-history;font-size:23px;color:Theme.text-2;wrap:word-wrap;}
+            }
+        }
+    }
+
+    // ---- Music: what is playing, large; the transport in the action band. Only while something
+    // plays (AirPlay is not there yet: the data is a placeholder).
+    if root.desk && root.desk-page == "frigate-settings": FrigateSettings {
+        clock:root.clock;italian:root.frigate-italian;status:root.frigate-status;
+        address:root.frigate-address;editing:root.frigate-editing;candidates:root.frigate-candidates;
+        busy:root.frigate-busy;enabled:root.frigate-enabled;fps:root.frigate-fps;latency:root.frigate-latency;
+        qr:root.frigate-qr;qr-url:root.frigate-qr-url;
+        back=>{root.page=root.frigate-back;}action(a,i)=>{if(a=="ha"){root.page-back="frigate-settings";root.page=root.ha-linked ? "ha" : "setup";}else{root.frigate-action(a,i);}}edit(k)=>{root.frigate-edit(k);}
+    }
+    if root.desk && root.desk-page == "frigate": Rectangle {
+        PageHeader {x:Grid.col-x;y:Grid.header-y;title:"Frigate";clock:root.clock;back=>{root.page="altro";}}
+        Flickable {
+            x:Grid.col-x;y:Grid.page-y;width:Grid.col-width;height:Grid.page-height;
+            content-height:max(self.height,frigate-check-col.preferred-height);
+            frigate-check-col := VerticalLayout {
+                alignment:start;spacing:8px;
+                Rectangle {
+                    height:80px;border-radius:16px;
+                    background:root.frigate-busy ? Theme.accent-deep : Theme.surface;
+                    Text {x:24px;width:parent.width - 48px;height:parent.height;text:root.frigate-connection;font-size:28px;color:root.frigate-busy ? Theme.accent : Theme.text;vertical-alignment:center;}
+                }
+                HaCheck {check:{id:"address",label:root.frigate-italian ? "Indirizzo video" : "Video address",detail:root.frigate-address,
+                    level:!root.frigate-enabled ? 3 : root.frigate-configured ? 0 : 1,repair:false};}
+                HaCheck {check:{id:"rtsp",label:root.frigate-italian ? "Collegamento RTSP" : "RTSP connection",detail:root.frigate-diagnostic,
+                    level:root.frigate-enabled ? root.frigate-badge : 3,repair:false};}
+                HaCheck {check:{id:"decoder",label:root.frigate-italian ? "Immagini video" : "Video decoding",
+                    detail:!root.frigate-enabled ? (root.frigate-italian ? "Video disattivato nelle Impostazioni." : "Video disabled in Settings.")
+                        : root.camera-badge == 0 ? (root.frigate-italian ? "Ricezione e decodifica delle immagini confermate." : "Video reception and decoding confirmed.")
+                        : root.camera-badge == 2 || (root.camera-badge == 1 && root.camera-wanted) ? root.camera-status
+                        : (root.frigate-italian ? "Apri Anteprima per verificare le immagini sul dispositivo." : "Open Preview to check video on this device."),
+                    level:root.frigate-enabled && root.camera-badge >= 0 && (root.camera-badge != 1 || root.camera-wanted) ? root.camera-badge : 3,repair:false};}
+                Text {text:root.frigate-italian ? "Verde: confermato · giallo: da verificare · rosso: errore · grigio: non verificato/disattivato" : "Green: confirmed · amber: check needed · red: error · grey: unchecked/disabled";font-size:20px;color:Theme.text-3;wrap:word-wrap;}
+            }
+        }
+        if root.frigate-attention > 0: BareButton {
+            x:root.slot-left;y:Grid.band-y;icon:Icons.cog-48;label:root.t.settings;
+            clicked=>{root.frigate-back="frigate";root.page="frigate-settings";}
+        }
+        PrimaryButton {x:root.slot-mid;y:Grid.band-y;icon:Icons.refresh-44;spinning:root.frigate-busy;enabled:!root.frigate-busy;
+            label:root.frigate-busy ? (root.frigate-italian ? "Verifica…" : "Checking…") : (root.frigate-italian ? "Ricontrolla" : "Check again");clicked=>{root.frigate-action("check",0);}}
+        BareButton {x:root.slot-right;y:Grid.band-y;icon:Icons.home-44;label:root.catalog-italian ? "Anteprima" : "Preview";
+            enabled:root.frigate-enabled;clicked=>{root.frigate-action("preview",0);}}
+    }
+    if root.desk && root.desk-page == "ha-settings": Rectangle {
+        PageHeader {x:Grid.col-x;y:Grid.header-y;title:"Home Assistant";clock:root.clock;back=>{root.page="settings";}}
+        Text {x:Grid.col-x;y:Grid.page-y;width:Grid.col-width;height:72px;text:root.ha-status;font-size:26px;color:Theme.text-2;}
+        Group {x:Grid.col-x;y:242px;width:Grid.col-width;height:152px;
+            Row {y:0px;width:parent.width;first:true;icon:Icons.view-dashboard-48;label:root.catalog-italian ? "Collegamento e verifica" : "Connection and checks";
+                clicked=>{root.page-back="ha-settings";root.page=root.ha-linked ? "ha" : "setup";}}
+            Row {y:76px;width:parent.width;icon:Icons.volume-high-28;label:root.t.ha-listening-title;
+                clicked=>{root.listening-back="ha-settings";root.page=root.ha-linked ? "listening" : "setup";}}
+        }
+        if root.ha-linked: BareButton {x:root.slot-mid;y:Grid.band-y;icon:Icons.close-48;label:root.t.ha-unlink;
+            enabled:!root.ha-busy;clicked=>{root.dialog="unlink";}}
+    }
+    if root.desk && root.desk-page == "music-settings": Rectangle {
+        PageHeader {x:Grid.col-x;y:Grid.header-y;title:"Music Assistant";clock:root.clock;back=>{root.page="settings";}}
+        Flickable {x:Grid.col-x;y:Grid.page-y;width:Grid.col-width;height:Grid.page-height;
+            content-height:max(self.height,settings-music-col.preferred-height);
+            settings-music-col:=VerticalLayout {alignment:start;spacing:12px;
+                SectionTitle { text:root.catalog-italian ? "Riproduzione" : "Playback"; }
+                Group { height:152px;
+                    Row {y:0px;width:parent.width;first:true;kind:root.music-receiver-available ? "toggle" : "";icon:Icons.music-note-32;
+                        label:root.catalog-italian ? "Lettore sul Lenovo" : "Player on this device";
+                        value:root.music-receiver-available ? "" : (root.catalog-italian ? "Non installato" : "Not installed");
+                        on:root.music-receiver-enabled;toggled(v)=>{root.catalog-action("receiver-toggle",0);}}
+                    Row {y:76px;width:parent.width;icon:Icons.volume-high-28;label:root.catalog-italian ? "Uscita audio dei podcast" : "Podcast audio output";
+                        clicked=>{root.podcast-sources-back="music-settings";root.page="podcast-sources";}}
+                }
+                SectionTitle { text:root.catalog-italian ? "Sorgenti podcast" : "Podcast sources"; }
+                Group { height:174px;
+                    Text {x:24px;y:19px;width:parent.width - 48px;text:"YouTube Music Free";font-size:29px;font-weight:600;color:Theme.text;}
+                    Text {x:24px;y:65px;width:parent.width - 48px;height:98px;text:root.music-youtube-status;
+                        font-size:23px;color:root.music-youtube-attention ? Theme.accent : Theme.text-2;wrap:word-wrap;}
+                }
+                Group { height:76px;
+                    Row {width:parent.width;first:true;kind:root.music-youtube-video-available ? "toggle" : "";
+                        icon:Icons.view-dashboard-48;label:root.catalog-italian ? "Video YouTube in prova" : "Experimental YouTube video";
+                        on:root.music-youtube-video;value:root.music-youtube-video-available ? "" : (root.catalog-italian ? "Non disponibile" : "Unavailable");
+                        toggled(v)=>{root.catalog-action("youtube-video-toggle",0);}}
+                }
+                SectionTitle { text:root.catalog-italian ? "Installazione e automazioni" : "Installation and automation"; }
+                Group { height:76px;
+                    Row {width:parent.width;first:true;icon:Icons.cog-48;label:root.catalog-italian ? "Chiave SSH" : "SSH key";
+                        value:root.music-maintenance-selected == "" ? (root.catalog-italian ? "Configura" : "Set up") : (root.catalog-italian ? "Salvata" : "Saved");
+                        clicked=>{root.page="music-youtube-maintenance";}}
+                }
+            }
+        }
+        BareButton {x:root.slot-left;y:Grid.band-y;icon:Icons.view-dashboard-48;
+            label:root.catalog-italian ? "Diagnostica" : "Diagnostics";clicked=>{root.music-connection-back="music-settings";root.page="music-connection";}}
+        BareButton {x:root.slot-right;y:Grid.band-y;icon:Icons.refresh-44;enabled:!root.music-youtube-busy;
+            label:root.catalog-italian ? "Verifica sorgente" : "Check source";clicked=>{root.catalog-action("check-youtube-music",0);}}
+    }
+    if root.desk && root.desk-page == "music-youtube-maintenance": Rectangle {
+        PageHeader {x:Grid.col-x;y:Grid.header-y;title:root.catalog-italian ? "Chiave SSH" : "SSH key";clock:root.clock;back=>{root.page="music-settings";}}
+        Flickable {x:Grid.col-x;y:Grid.page-y;width:Grid.col-width;height:Grid.page-height;
+            content-height:max(self.height,recovery-col.preferred-height);
+            recovery-col:=VerticalLayout {alignment:start;spacing:14px;
+                Text {text:root.catalog-italian
+                    ? "La chiave SSH permette al dispositivo di installare YouTube Music Free nel Music Assistant di Home Assistant OS. Il dispositivo crea una chiave per questo Lenovo e conserva qui la parte privata."
+                    : "An SSH key lets the device install YouTube Music Free in Music Assistant on Home Assistant OS. The device creates a key for this device and keeps the private part here.";
+                    font-size:24px;color:Theme.text-2;wrap:word-wrap;}
+                if root.music-youtube-busy || root.music-guide-message != "": Text {
+                    text:root.music-youtube-busy ? (root.catalog-italian ? "Operazione in corso…" : "Working…") : root.music-guide-message;
+                    color:Theme.accent;font-size:24px;wrap:word-wrap;
+                }
+                if !root.music-youtube-busy && root.music-guide-has-link: Rectangle {
+                    height:232px;
+                    Image {x:0px;y:6px;width:216px;height:216px;source:root.music-guide-qr;image-fit:contain;}
+                    Text {x:241px;y:35px;width:parent.width - 248px;height:140px;wrap:word-wrap;font-size:22px;color:Theme.text-2;
+                        text:root.catalog-italian ? "Apri Home Assistant con la fotocamera del telefono. Poi torna qui e tocca Ricontrolla." : "Scan to open Home Assistant on your phone. Then return here and tap Check again.";}
+                }
+                if root.music-maintenance-selected == "" || root.music-guide-confirm || root.music-guide-has-link: Group {
+                    height:76px;
+                    Row {width:parent.width;first:true;icon:Icons.cog-48;kind:root.music-youtube-busy ? "" : "page";
+                        label:!root.ha-linked ? (root.catalog-italian ? "Collega Home Assistant" : "Link Home Assistant")
+                            : root.music-guide-confirm ? (root.catalog-italian ? "Autorizza chiave SSH" : "Authorize SSH key")
+                            : root.music-guide-message != "" ? (root.catalog-italian ? "Ricontrolla" : "Check again")
+                            : (root.catalog-italian ? "Controlla i requisiti" : "Check requirements");
+                        clicked=>{if !root.ha-linked {root.page="ha-settings";}
+                            else {root.catalog-action("youtube-maintenance-guide",root.music-guide-confirm ? 1 : 0);}}}
+                }
+                if root.music-maintenance-selected != "": Group {height:152px;
+                    Row {y:0px;width:parent.width;first:true;icon:Icons.refresh-44;
+                        label:root.catalog-italian ? "Verifica collegamento SSH" : "Verify SSH access";
+                        clicked=>{root.catalog-action("youtube-maintenance-verify",0);}}
+                    Row {y:76px;width:parent.width;icon:Icons.cog-48;
+                        label:root.catalog-italian ? "Configura una nuova chiave" : "Set up a new key";
+                        clicked=>{root.catalog-action("youtube-maintenance-guide",0);}}
+                }
+                if root.music-maintenance-profiles.length > 0: SectionTitle {
+                    text:root.catalog-italian ? "Profili SSH disponibili" : "Available SSH profiles";
+                }
+                for name[index] in root.music-maintenance-profiles: Group {height:76px;
+                    Row {width:parent.width;first:true;kind:"check";icon:Icons.cog-48;label:name;
+                        on:name == root.music-maintenance-selected;
+                        clicked=>{root.catalog-action("youtube-maintenance-select",index);}}
+                }
+                SectionTitle {text:"YouTube Music Free";}
+                if root.music-youtube-missing && root.music-maintenance-selected != "": Group {height:76px;
+                    Row {width:parent.width;first:true;icon:Icons.music-note-32;
+                        label:root.catalog-italian ? "Installa YouTube Music Free" : "Install YouTube Music Free";
+                        clicked=>{root.catalog-action("youtube-source-install",0);}}
+                }
+                if root.music-youtube-missing: Text {text:root.catalog-italian
+                    ? "L’installazione riavvia Music Assistant. Poi aggiungi YouTube Music Free nelle sue sorgenti musicali."
+                    : "Installation restarts Music Assistant. Then add YouTube Music Free in its music sources.";
+                    font-size:22px;color:Theme.text-2;wrap:word-wrap;}
+                Group {height:76px;
+                    Row {width:parent.width;first:true;icon:Icons.refresh-44;
+                        kind:root.music-maintenance-selected != "" && root.music-maintenance-can-select ? "toggle" : "";
+                        on:root.music-maintenance-enabled;
+                        label:root.catalog-italian ? "Reinstallazione automatica" : "Automatic reinstallation";
+                        value:root.music-maintenance-selected == "" ? (root.catalog-italian ? "Prima SSH" : "SSH first") : "";
+                        toggled(v)=>{root.catalog-action("youtube-maintenance-toggle",v ? 1 : 0);}}
+                }
+                Text {text:root.catalog-italian
+                    ? "Se attiva, il dispositivo reinstalla il pacchetto quando rileva che manca, per esempio dopo un aggiornamento di Music Assistant. Spegnere l’interruttore lascia disponibile la chiave SSH."
+                    : "When enabled, the device reinstalls the package if it goes missing, for example after a Music Assistant update. Turning this off keeps your SSH key available.";
+                    font-size:22px;color:Theme.text-2;wrap:word-wrap;}
+            }
+        }
+    }
+    if root.desk && root.desk-page == "music-connection": Rectangle {
+        PageHeader {x:Grid.col-x;y:Grid.header-y;title:"Music Assistant";clock:root.clock;back=>{root.page=root.music-connection-back;}}
+        Flickable {
+            x:Grid.col-x;y:Grid.page-y;width:Grid.col-width;height:Grid.page-height;
+            content-height:max(self.height,music-check-col.preferred-height);
+            music-check-col := VerticalLayout {
+                alignment:start;spacing:8px;
+                Rectangle {
+                    height:80px;border-radius:16px;
+                    background:root.music-check-busy ? Theme.accent-deep : Theme.surface;
+                    Text {x:24px;width:parent.width - 48px;height:parent.height;text:root.music-connection;font-size:28px;color:root.music-check-busy ? Theme.accent : Theme.text;vertical-alignment:center;}
+                }
+                for check in root.music-checks: HaCheck {check:check;repair-label:check.id == "volume" ? (root.catalog-italian ? "Riprova" : "Retry") : (root.catalog-italian ? "Attiva" : "Enable");enabled:!root.music-check-busy;repair=>{root.catalog-action(check.id == "volume" ? "volume-retry" : "receiver",0);}}
+                Text {text:root.catalog-italian ? "Verde: confermato · giallo: da verificare · rosso: errore · grigio: standby/disattivato" : "Green: confirmed · amber: check needed · red: error · grey: standby/disabled";font-size:20px;color:Theme.text-3;wrap:word-wrap;}
+            }
+        }
+        if root.music-badge > 0: BareButton {x:root.slot-left;y:Grid.band-y;icon:Icons.cog-48;label:root.t.settings;clicked=>{root.page="music-settings";}}
+        PrimaryButton {x:root.slot-mid;y:Grid.band-y;icon:Icons.refresh-44;spinning:root.music-check-busy;enabled:!root.music-check-busy;label:root.music-check-busy ? (root.catalog-italian ? "Verifica…" : "Checking…") : (root.catalog-italian ? "Ricontrolla" : "Check again");clicked=>{root.catalog-action("check",0);}}
+        BareButton {x:root.slot-right;y:Grid.band-y;icon:Icons.music-note-48;label:root.t.music;clicked=>{root.page="music";}}
+    }
+    if root.desk && root.desk-page == "radio-appearance": RadioAppearance {
+        clock:root.clock;italian:root.catalog-italian;selected:root.radio-skin;night:root.radio-night;
+        back=>{root.page=root.radio-back;}
+        action(a,i)=>{root.catalog-action(a,i);if(a=="radio-apply"){root.page=root.radio-back;}}
+    }
+    if root.desk && root.desk-page == "music": MusicCatalog {
+        title: root.t.music; clock: root.clock;
+        radio-skin:root.radio-skin;radio-night:root.radio-night;radio-list:root.radio-list;radio-genres:root.radio-genres;
+        radio-mode:root.radio-mode;radio-cursor:root.radio-cursor;radio-station:root.radio-station;radio-detail:root.radio-detail;radio-position:root.radio-position;radio-level:root.radio-level;
+        podcast-genre:root.podcast-genre;podcast-title:root.podcast-title;
+        podcast-error:root.podcast-error;
+        podcast-favourites:root.podcast-favourites;podcast-recent:root.podcast-recent;podcast-videos:root.podcast-videos;podcast-refreshing:root.podcast-refreshing;podcast-favourite-count:root.podcast-favourite-count;podcast-favourite:root.podcast-favourite;podcast-external:root.podcast-external;youtube-video:root.music-youtube-video && root.music-youtube-video-available;
+        podcast-publisher:root.podcast-publisher;podcast-description:root.podcast-description;podcast-cover:root.podcast-cover;
+        rows: root.catalog-rows; category: root.catalog-category; status: root.catalog-status;
+        loading:root.catalog-loading;loading-title:root.catalog-loading-title;
+        busy: root.catalog-busy; previous: root.catalog-previous; next: root.catalog-next;
+        page: root.catalog-page; query: root.catalog-query; italian: root.catalog-italian;
+        now: root.catalog-now; artist: root.catalog-artist; playing: root.catalog-playing;
+        podcast-active:root.podcast-audio-active;podcast-seekable:root.podcast-audio-seekable;
+        podcast-local-recovery:root.podcast-audio-recovery;
+        podcast-position:root.podcast-audio-position;podcast-duration:root.podcast-audio-duration;podcast-playback-status:root.podcast-audio-status;
+        available: root.catalog-available; volume: root.catalog-volume;
+        back => {root.page="altro";}
+        action(a,i) => {if(a=="now-playing"){root.page="now-playing";}else if(a=="appearance"){root.radio-back="music";root.page="radio-appearance";}else if(a=="podcast-add-feed"){root.podcast-sources-back="music";root.page="podcast-sources";}else{root.catalog-action(a,i);}}
+        edit(k) => {root.catalog-edit(k);}
+    }
+    if root.desk && root.desk-page=="podcast-video": PodcastVideo {
+        title:root.podcast-video-title;clock:root.clock;frame:root.podcast-video-frame;status:root.podcast-video-status;timeline:root.podcast-video-timeline;
+        available:root.podcast-video-available;ready:root.podcast-video-ready;loading:root.podcast-video-loading;playing:root.podcast-video-playing;italian:root.catalog-italian;still:root.still;volume:root.volume;
+        position:root.podcast-video-position;duration:root.podcast-video-duration;seekable:root.podcast-video-seekable;seek-message:root.podcast-video-seek-message;audio-only:root.podcast-video-audio-only;
+        action(a)=>{root.podcast-video-action(a);}
+        seek(seconds)=>{root.podcast-video-seek(seconds);}
+    }
+    if root.desk && root.desk-page == "now-playing": Rectangle {
+        PageHeader {
+            x: Grid.col-x;
+            y: Grid.header-y;
+            title: root.t.music;
+            clock: root.clock;
+            back => {
+                root.page = "home";
+            }
+        }
+        Rectangle {
+            x: Grid.col-x;
+            y: 120px;
+            width: 304px;
+            height: 304px;
+            border-radius: 20px;
+            background: Theme.surface;
+            clip: true;
+            Image {
+                width: parent.width;
+                height: parent.height;
+                source: root.music-cover;
+                image-fit: ImageFit.cover;
+            }
+            // No cover art for this track: a note, never the previous track's picture.
+            Icon {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                width: 96px;
+                height: 96px;
+                source: Icons.music-note-48;
+                color: Theme.text-3;
+                visible: root.music-cover.width == 0;
+            }
+        }
+        Icon {
+            x: Grid.col-x + 336px;
+            y: 132px;
+            width: 24px;
+            height: 24px;
+            source: Icons.cast-audio-24;
+            color: Theme.text-2;
+        }
+        Text {
+            x: Grid.col-x + 370px;
+            y: 128px;
+            height: 32px;
+            text: root.music-source;
+            font-size: 24px;
+            color: Theme.text-2;
+            vertical-alignment: center;
+        }
+        // Title, artist and album stacked: a long title (videos) takes up to three lines and
+        // pushes the rest down instead of running under it.
+        VerticalLayout {
+            x: Grid.col-x + 336px;
+            y: 176px;
+            width: 336px;
+            height: 400px;
+            spacing: 8px;
+            alignment: start;
+            Text {
+                text: root.music-title;
+                // Song titles are short; video titles are not: smaller type, three lines at most.
+                font-size: root.music-title.character-count > 32 ? 32px : 40px;
+                height: min(self.preferred-height, 3 * self.font-size * 1.25);
+                color: Theme.text;
+                wrap: word-wrap;
+                overflow: elide;
+            }
+            if root.music-artist != "": Text {
+                text: root.music-artist;
+                font-size: 28px;
+                color: Theme.text-2;
+                overflow: elide;
+            }
+            if root.music-album != "": Text {
+                text: root.music-album;
+                font-size: 24px;
+                color: Theme.text-3;
+                overflow: elide;
+            }
+        }
+        BareButton {
+            x: root.slot-left;
+            y: Grid.band-y;
+            icon: Icons.skip-previous-48;
+            label: "";
+            clicked => {
+                root.music-previous();
+            }
+        }
+        PrimaryButton {
+            x: root.slot-mid;
+            y: Grid.band-y;
+            icon: root.music-paused ? Icons.play-44 : Icons.pause-44;
+            label: "";
+            clicked => {
+                root.music-toggle();
+            }
+        }
+        BareButton {
+            x: root.slot-right;
+            y: Grid.band-y;
+            icon: Icons.skip-next-48;
+            label: "";
+            clicked => {
+                root.music-next();
+            }
+        }
+    }
+
+    // ---- First start, 1: the language (none in the configuration, none chosen yet). The
+    // character on his stage, "Welcome" in each language, one big button per language named in
+    // itself; a tap applies it at once (as Settings → Language) and goes on.
+    if root.desk && root.desk-page == "welcome": Rectangle {
+        Text {
+            x: Grid.col-x;
+            y: 48px;
+            width: Grid.col-width;
+            text: root.welcome-title;
+            font-size: 48px;
+            color: Theme.text;
+            wrap: word-wrap;
+        }
+        Flickable {
+            x: Grid.col-x;
+            y: 200px;
+            width: Grid.col-width;
+            height: 776px - self.y;
+            content-height: max(self.height, welcome-col.preferred-height);
+            welcome-col := VerticalLayout {
+                alignment: start;
+                spacing: 16px;
+                for l in root.welcome-rows: Rectangle {
+                    height: 112px;
+                    border-radius: Grid.card-radius;
+                    background: welcome-touch.pressed ? Theme.surface-2 : Theme.surface;
+                    border-width: 1px;
+                    border-color: Theme.line;
+                    Icon {
+                        x: 34px;
+                        y: 42px;
+                        width: 28px;
+                        height: 28px;
+                        source: Icons.translate-28;
+                        color: Theme.accent;
+                    }
+                    Text {
+                        x: 88px;
+                        width: parent.width - 88px - 72px;
+                        height: parent.height;
+                        text: l.name;
+                        font-size: 34px;
+                        color: Theme.text;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    Icon {
+                        x: parent.width - 60px;
+                        y: 42px;
+                        width: 28px;
+                        height: 28px;
+                        source: Icons.chevron-right-28;
+                        color: Theme.text-3;
+                    }
+                    welcome-touch := TouchArea {
+                        clicked => {
+                            Feedback.tap();
+                            root.language-chosen(l.code);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ---- First start, 2: Home Assistant (no address in the configuration, none picked yet),
+    // found on the network over mDNS (crates/home-companion/src/ha/discover.rs). One row per
+    // instance (its name and address); a tap saves it and the body restarts with it, then the
+    // QR link page follows. Band: the language · Search again (gold) · Later.
+    if root.desk && root.desk-page == "find-ha": Rectangle {
+        Text {
+            x: Grid.col-x;
+            y: 36px;
+            width: Grid.col-width;
+            text: root.t.find-title;
+            font-size: 34px;
+            color: Theme.text;
+        }
+        Text {
+            x: Grid.col-x;
+            y: 84px;
+            width: Grid.col-width;
+            text: root.find-state == "searching" ? root.t.find-searching
+                : root.find-state == "found" ? root.t.find-found
+                : root.find-state == "none" ? root.t.find-none : "";
+            font-size: 24px;
+            color: Theme.text-2;
+            overflow: elide;
+        }
+        if root.find-state == "searching": Rectangle {
+            x: Grid.col-cx - 120px;
+            y: 360px;
+            width: 240px;
+            height: 4px;
+            border-radius: 2px;
+            background: Theme.line;
+            clip: true;
+            Rectangle {
+                x: root.still ? 80px : (mod(animation-tick() / 1ms, 1400) / 1400) * (parent.width + self.width) - self.width;
+                width: 80px;
+                height: 4px;
+                border-radius: 2px;
+                background: Theme.accent;
+            }
+        }
+        if root.find-state == "found": Flickable {
+            x: Grid.col-x;
+            y: 140px;
+            width: Grid.col-width;
+            height: 600px - self.y;
+            content-height: max(self.height, found-group.height);
+            found-group := Group {
+                x: 0;
+                y: 0;
+                width: parent.width;
+                height: root.find-rows.length * 104px;
+                for f[i] in root.find-rows: Rectangle {
+                    y: i * 104px;
+                    width: parent.width;
+                    height: 104px;
+                    background: found-touch.pressed ? Theme.surface-2 : transparent;
+                    if i > 0: Separator {
+                        y: 0;
+                        width: parent.width - 72px;
+                    }
+                    Icon {
+                        x: 24px;
+                        y: 22px;
+                        width: 28px;
+                        height: 28px;
+                        source: Icons.view-dashboard-28;
+                        color: Theme.accent;
+                    }
+                    Text {
+                        x: 72px;
+                        y: 16px;
+                        width: parent.width - 72px - 64px;
+                        text: f.name;
+                        font-size: 28px;
+                        color: Theme.text;
+                        overflow: elide;
+                    }
+                    Text {
+                        x: 72px;
+                        y: 56px;
+                        width: parent.width - 72px - 64px;
+                        text: f.url;
+                        font-size: 24px;
+                        color: Theme.text-2;
+                        overflow: elide;
+                    }
+                    Icon {
+                        x: parent.width - 52px;
+                        y: 38px;
+                        width: 28px;
+                        height: 28px;
+                        source: Icons.chevron-right-28;
+                        color: Theme.text-3;
+                    }
+                    found-touch := TouchArea {
+                        clicked => {
+                            Feedback.tap();
+                            root.find-pick(f.url);
+                        }
+                    }
+                }
+            }
+        }
+        if root.find-line != "": VerticalLayout {
+            x: Grid.col-x;
+            y: 140px;
+            width: Grid.col-width;
+            height: Grid.band-y - 160px;
+            alignment: start;
+            SetupRow {
+                icon: root.find-state == "saving" ? Icons.check-28 : Icons.information-28;
+                text: root.find-line;
+                color: root.find-state == "saving" ? Theme.accent : Theme.text-2;
+            }
+        }
+        BareButton {
+            x: root.slot-left;
+            y: Grid.band-y;
+            icon: Icons.translate-48;
+            label: root.language-name;
+            enabled: root.find-state != "saving";
+            clicked => {
+                root.language-back = "find-ha";
+                root.page = "language";
+            }
+        }
+        PrimaryButton {
+            x: root.slot-mid;
+            y: Grid.band-y;
+            spinning: root.find-state == "searching" && !root.still;
+            enabled: root.find-state == "found" || root.find-state == "none";
+            icon: Icons.refresh-44;
+            label: root.t.find-again;
+            clicked => {
+                root.find-search();
+            }
+        }
+        BareButton {
+            x: root.slot-right;
+            y: Grid.band-y;
+            icon: Icons.close-48;
+            label: root.t.later;
+            leaves: true;
+            enabled: root.find-state != "saving";
+            clicked => {
+                root.setup-later();
+                root.page = "home";
+            }
+        }
+    }
+
+    // ---- Link Home Assistant (Settings → Home Assistant, or the first start without a token).
+    // The code opens Home Assistant's authorisation page on the phone; once confirmed there, the
+    // body gets its tokens (design.md section 8, crates/home-companion/src/ha/link.rs).
+    if root.desk && root.desk-page == "setup": Rectangle {
+        Text {
+            x: Grid.col-x;
+            y: 36px;
+            text: root.t.setup-title;
+            font-size: 34px;
+            color: Theme.text;
+        }
+        Text {
+            x: Grid.col-x;
+            y: 84px;
+            text: root.t.setup-subtitle;
+            font-size: 24px;
+            color: Theme.text-2;
+        }
+        // The code: dark modules on ivory (phones read light-on-dark codes poorly).
+        Rectangle {
+            x: Grid.col-x;
+            y: 140px;
+            width: 296px;
+            height: 296px;
+            border-radius: 16px;
+            background: Theme.text;
+            Image {
+                x: 16px;
+                y: 16px;
+                width: 264px;
+                height: 264px;
+                source: root.setup-qr;
+                image-rendering: pixelated;
+                opacity: root.setup-linked ? 0.25 : 1.0;
+            }
+        }
+        Step {
+            x: Grid.col-x + 328px;
+            y: 148px;
+            width: 344px;
+            number: "1";
+            text: root.t.setup-step1;
+            done: root.setup-linked;
+        }
+        Step {
+            x: Grid.col-x + 328px;
+            y: 260px;
+            width: 344px;
+            number: "2";
+            text: root.t.setup-step2;
+            done: root.setup-linked;
+        }
+        Step {
+            x: Grid.col-x + 328px;
+            y: 372px;
+            width: 344px;
+            number: "3";
+            text: root.t.setup-step3;
+            done: root.setup-linked;
+        }
+        // Three rows under the code and the steps, across both columns, each as tall as its text:
+        // Wi-Fi (the network's name), Home Assistant's address (a long DNS name wraps), how the
+        // link went.
+        VerticalLayout {
+            x: Grid.col-x;
+            y: 476px;
+            width: Grid.col-width;
+            height: Grid.band-y - 476px;
+            spacing: 8px;
+            alignment: start;
+            if root.setup-wifi != "": SetupRow {
+                icon: Icons.wifi-28;
+                text: root.setup-wifi;
+                color: Theme.text-2;
+            }
+            if root.setup-ha != "": SetupRow {
+                icon: Icons.view-dashboard-28;
+                text: root.setup-ha;
+                color: Theme.text-2;
+                wrap: char-wrap;
+            }
+            if root.setup-status != "": SetupRow {
+                icon: root.setup-linked ? Icons.check-28 : Icons.information-28;
+                text: root.setup-status;
+                color: root.setup-linked ? Theme.accent : Theme.danger;
+            }
+        }
+        BareButton {
+            x: root.slot-left;
+            y: Grid.band-y;
+            icon: Icons.translate-48;
+            label: root.language-name;
+            clicked => {
+                root.language-back = "setup";
+                root.page = "language";
+            }
+        }
+        BareButton {
+            x: root.slot-right;
+            y: Grid.band-y;
+            icon: Icons.close-48;
+            label: root.setup-linked ? root.t.close : root.t.later;
+            leaves: true;
+            clicked => {
+                if !root.setup-linked {
+                    root.setup-later();
+                }
+                root.page = "home";
+            }
+        }
+    }
+
+    // ---- The undo chip after a timer or an alarm was removed (5 s), above the action band.
+    if root.desk && root.undo-text != "": Rectangle {
+        x: Grid.col-cx - self.width / 2;
+        y: Grid.band-y - 80px;
+        width: undo-label.preferred-width + 200px;
+        height: 64px;
+        border-radius: 32px;
+        background: Theme.surface-2;
+        border-width: 1px;
+        border-color: Theme.line;
+        undo-label := Text {
+            x: 28px;
+            height: parent.height;
+            text: root.undo-text;
+            font-size: 24px;
+            color: Theme.text;
+            vertical-alignment: center;
+        }
+        PillButton {
+            x: parent.width - 8px - self.width;
+            y: 6px;
+            height: 52px;
+            width: 140px;
+            label: root.t.undo;
+            clicked => {
+                root.undo-clicked();
+            }
+        }
+    }
+
+    // ---- Dialogs on the desk.
+    if root.dialog == "suspend": Dialog {
+        icon: Icons.power-sleep-48;
+        title: root.t.suspend-question;
+        text: root.t.suspend-text;
+        cancel: root.t.cancel;
+        confirm: root.t.suspend;
+        answered(yes) => {
+            root.dialog = "";
+            if (yes) {
+                root.page = "home";
+                root.suspend-confirmed();
+            }
+        }
+    }
+    if root.dialog == "unlink": Dialog {
+        icon: Icons.close-48;
+        title: root.t.ha-unlink-question;
+        cancel: root.t.cancel;
+        confirm: root.t.ha-unlink;
+        answered(yes) => {
+            root.dialog = "";
+            if (yes) {
+                root.ha-unlink();
+            }
+        }
+    }
+    if root.dialog == "forget": Dialog {
+        icon: Icons.delete-48;
+        title: root.t.forget-question;
+        text: root.t.forget-text;
+        cancel: root.t.cancel;
+        confirm: root.t.forget-all;
+        answered(yes) => {
+            root.dialog = "";
+            if (yes) {
+                root.memories-forget();
+            }
+        }
+    }
+    if root.dialog == "clear": Dialog {
+        icon: Icons.delete-48;
+        title: root.t.clear-question;
+        text: root.t.clear-text;
+        cancel: root.t.cancel;
+        confirm: root.t.clear;
+        answered(yes) => {
+            root.dialog = "";
+            if (yes) {
+                root.chat-clear();
+            }
+        }
+    }
+    if root.dialog == "new-timer": new-timer := Dialog {
+        property <int> minutes: 5;
+        title: root.t.new-timer;
+        cancel: root.t.cancel;
+        confirm: root.t.start;
+        content-height: 64px + 24px + 64px + 24px + 64px;
+        Stepper {
+            x: (672px - self.width) / 2;
+            y: 0;
+            value-width: 240px;
+            value: new-timer.minutes + " " + root.t.minutes;
+            step(d) => {
+                new-timer.minutes = max(1, min(180, new-timer.minutes + d));
+            }
+        }
+        for m[i] in [1, 3, 5, 10, 15, 30]: Chip {
+            x: 48px + mod(i, 3) * 200px;
+            y: 88px + floor(i / 3) * 88px;
+            width: 176px;
+            label: m + " " + root.t.minutes;
+            chosen: new-timer.minutes == m;
+            clicked => {
+                new-timer.minutes = m;
+            }
+        }
+        answered(yes) => {
+            root.dialog = "";
+            if (yes) {
+                root.timer-start(new-timer.minutes);
+            }
+        }
+    }
+    if root.dialog == "new-alarm": new-alarm := Dialog {
+        property <int> hour: 7;
+        property <int> minute: 0;
+        // Bit i (Monday = 0) set: the alarm rings that day.
+        property <int> days: 31;
+        title: root.t.new-alarm;
+        cancel: root.t.cancel;
+        confirm: root.t.save;
+        content-height: 64px + 24px + 64px;
+        Stepper {
+            x: 48px;
+            y: 0;
+            value-width: 96px;
+            value: (new-alarm.hour < 10 ? "0" : "") + new-alarm.hour;
+            step(d) => {
+                new-alarm.hour = mod(new-alarm.hour + d + 24, 24);
+            }
+        }
+        Text {
+            x: (672px - self.width) / 2;
+            y: 0;
+            width: 32px;
+            height: 64px;
+            text: ":";
+            font-family: "Inter Tnum";
+            font-size: 48px;
+            color: Theme.text;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+        Stepper {
+            x: 672px - 48px - self.width;
+            y: 0;
+            value-width: 96px;
+            value: (new-alarm.minute < 10 ? "0" : "") + new-alarm.minute;
+            step(d) => {
+                new-alarm.minute = mod(new-alarm.minute + 5 * d + 60, 60);
+            }
+        }
+        for d[i] in root.day-letters: Chip {
+            property <bool> on: mod(floor(new-alarm.days / pow(2, i)), 2) == 1;
+            x: 40px + i * 84px;
+            y: 88px;
+            width: 76px;
+            label: d;
+            chosen: self.on;
+            clicked => {
+                new-alarm.days = new-alarm.days + (self.on ? -1 : 1) * pow(2, i);
+            }
+        }
+        answered(yes) => {
+            root.dialog = "";
+            if (yes) {
+                root.alarm-save(new-alarm.hour, new-alarm.minute, new-alarm.days);
+            }
+        }
+    }
+
+    // Home Assistant's own frontend, full screen over everything else (casa.slint). A ringing
+    // timer is drawn over it (below).
+    }
+
+    // The veil over the stepped-back home (one flat rectangle; only while the view is moving).
+    if (CasaBridge.visible || root.mirror-t > 0) && root.covered > 0.001 && root.covered < 0.999: Rectangle {
+        width: root.width;
+        height: root.height;
+        background: #000000.with-alpha(0.35 * root.covered);
+    }
+
+    // ---- Screen mirroring: the sender's screen centred on the character's background, as large
+    // as it fits (no plate around his pose). With wide bands at the sides (a portrait sender) the character keeps a stage in the left one
+    // (his state, small, while the wake word is answered) and the controls stay in the right
+    // one; over a video that fills the screen nothing is on top at rest, a tap brings up a bar
+    // of controls at the bottom for 4 s and a conversation comes as Home Assistant's bar.
+    if root.mirror-t > 0.001: Rectangle {
+        // It moves the way the swipe that closes it goes, as Home Assistant's view: in from the
+        // side away from the home button's edge, out towards it (edge right: out to the left).
+        property <length> off-w: round((1 - root.mirror-t) * root.width / 1px) * 1px;
+        property <length> off-h: round((1 - root.mirror-t) * root.height / 1px) * 1px;
+        x: CasaBridge.edge == "right" ? -self.off-w : CasaBridge.edge == "left" ? self.off-w : 0;
+        y: CasaBridge.edge == "bottom" ? -self.off-h : CasaBridge.edge == "top" ? self.off-h : 0;
+        width: root.width;
+        height: root.height;
+        background: root.character-background;
+        // A tap on the picture: with the bar shown it goes, otherwise it comes up.
+        TouchArea {
+            clicked => {
+                if (root.mirror-chrome && !root.mirror-sides) {
+                    root.mirror-chrome = false;
+                } else {
+                    root.mirror-poked();
+                }
+            }
+        }
+        // The video grows the last tenth of its size while the page comes in.
+        Rectangle {
+            property <float> grow: 0.9 + 0.1 * root.mirror-t;
+            width: root.mirror-w * self.grow;
+            height: root.mirror-h * self.grow;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            background: Theme.bg;
+            Image {
+                width: parent.width;
+                height: parent.height;
+                source: root.mirror-frame;
+                image-fit: fill;
+            }
+            // Before the first picture: the sender's name and a sliding line.
+            if root.mirror-frame.width == 0: Rectangle {
+                Text {
+                    x: 24px;
+                    y: parent.height / 2 - 72px;
+                    width: parent.width - 48px;
+                    text: root.mirror-source;
+                    font-size: 28px;
+                    color: Theme.text;
+                    horizontal-alignment: center;
+                    overflow: elide;
+                }
+                Text {
+                    x: 24px;
+                    y: parent.height / 2 - 28px;
+                    width: parent.width - 48px;
+                    text: root.t.mirror-waiting;
+                    font-size: 24px;
+                    color: Theme.text-2;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
+                }
+                Rectangle {
+                    x: (parent.width - self.width) / 2;
+                    y: parent.height / 2 + 48px;
+                    width: min(240px, parent.width - 48px);
+                    height: 4px;
+                    border-radius: 2px;
+                    background: Theme.line;
+                    clip: true;
+                    Rectangle {
+                        x: root.still ? 80px : (mod(animation-tick() / 1ms, 1400) / 1400) * (parent.width + self.width) - self.width;
+                        width: 80px;
+                        height: 4px;
+                        border-radius: 2px;
+                        background: Theme.accent;
+                    }
+                }
+            }
+        }
+
+        // -- The left band: the character, his state while the wake word is answered.
+        if root.mirror-sides: Rectangle {
+            x: 0;
+            width: root.mirror-band;
+            height: root.height;
+            // Home, top left: the same button as over a sideways video.
+            MirrorHomeButton {
+                x: 24px;
+                y: 24px;
+                clicked => {
+                    root.page = "home";
+                }
+            }
+            property <length> pose-h: root.pose.width > 0
+                ? min(480px, (self.width - 48px) * root.pose.height / root.pose.width) : 480px;
+            // At rest the character and his invitation are centred in the height; a
+            // conversation lifts him to make room for the phrase and Ferma under him.
+            property <length> pose-y: root.conversation ? 40px + (480px - self.pose-h)
+                : (self.height - (self.pose-h + 62px)) / 2;
+            animate pose-y { duration: 250ms; easing: ease-in-out; }
+            Image {
+                x: (parent.width - self.width) / 2;
+                y: parent.pose-y;
+                height: parent.pose-h;
+                width: root.pose.height > 0 ? self.height * root.pose.width / root.pose.height : 0px;
+                source: root.pose;
+                image-fit: fill;
+            }
+            // Nothing going on: the invitation, quiet.
+            if !root.conversation: Text {
+                x: 24px;
+                y: parent.pose-y + parent.pose-h + 32px;
+                width: parent.width - 48px;
+                text: root.phrase-idle;
+                font-size: 24px;
+                color: Theme.text-3;
+                horizontal-alignment: center;
+                overflow: elide;
+            }
+            // A conversation: a small wave in the state's colour, the phrase or the answer,
+            // Ferma (in error the phrase alone: "Okay Alfred" still works).
+            if root.conversation && !CasaBridge.visible: Rectangle {
+                for v[i] in root.wave: Rectangle {
+                    visible: mod(i, 3) == 0;
+                    x: (parent.width - 24 * 9px) / 2 + floor(i / 3) * 9px;
+                    y: 548px - self.height / 2;
+                    width: 4px;
+                    height: 4px + v * 40px;
+                    border-radius: 2px;
+                    background: root.state-color.with-alpha(0.35 + 0.65 * min(1, v * 1.6));
+                }
+                Text {
+                    x: 24px;
+                    y: 576px;
+                    width: parent.width - 48px;
+                    height: 60px;
+                    text: root.state == "speaking" ? root.answer
+                        : root.state == "listening" ? root.phrase-listening
+                        : root.state == "thinking" ? (root.heard != "" ? "«" + root.heard + "»" : root.phrase-thinking)
+                        : root.state == "error" ? root.phrase-error : root.answer;
+                    font-size: root.state == "speaking" || (root.state == "thinking" && root.heard != "") ? 24px : 28px;
+                    color: Theme.text;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
+                    overflow: elide;
+                }
+                if root.state != "error": PrimaryButton {
+                    x: (parent.width - self.width) / 2;
+                    y: Grid.band-y + 16px;
+                    stop: true;
+                    label: "";
+                    tint: root.state-color;
+                    fill: Theme.bg.mix(root.state-color, 0.82);
+                    clicked => {
+                        root.stop-clicked();
+                    }
+                }
+            }
+        }
+
+        // -- The right band: the time, who mirrors, the sender's transport, the volume, home.
+        if root.mirror-sides: Rectangle {
+            x: root.width - root.mirror-band;
+            width: root.mirror-band;
+            height: root.height;
+            property <length> cx: self.width / 2;
+            Text {
+                x: 0;
+                y: 40px;
+                width: parent.width;
+                text: root.clock;
+                font-family: "Inter Tnum";
+                font-size: 96px;
+                font-weight: 300;
+                letter-spacing: -1px;
+                color: Theme.text;
+                horizontal-alignment: center;
+            }
+            // The date under the time, as on the home.
+            Text {
+                x: 24px;
+                y: 176px;
+                width: parent.width - 48px;
+                height: 40px;
+                text: root.date;
+                font-size: 28px;
+                color: Theme.text-2;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            // Who mirrors, at the bottom, level with "Okay Alfred" (it is stopped from the home's card).
+            HorizontalLayout {
+                x: (parent.width - self.width) / 2;
+                y: Grid.band-y + 12px;
+                width: min(self.preferred-width, parent.width - 48px);
+                height: 40px;
+                spacing: 12px;
+                accessible-role: text;
+                accessible-label: root.t.mirror + " · " + root.mirror-source;
+                Rectangle {
+                    width: 28px;
+                    Icon {
+                        y: 6px;
+                        width: 28px;
+                        height: 28px;
+                        source: Icons.cast-connected-28;
+                        color: Theme.accent;
+                    }
+                }
+                Text {
+                    text: root.mirror-source;
+                    font-size: 24px;
+                    color: Theme.text-2;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+            }
+            GlyphButton {
+                x: parent.cx - 144px;
+                y: 344px;
+                icon: Icons.skip-previous-36;
+                clicked => {
+                    root.music-previous();
+                }
+            }
+            PrimaryButton {
+                x: parent.cx - self.width / 2;
+                y: 328px;
+                icon: root.music-paused ? Icons.play-44 : Icons.pause-44;
+                label: "";
+                clicked => {
+                    root.music-toggle();
+                }
+            }
+            GlyphButton {
+                x: parent.cx + 80px;
+                y: 344px;
+                icon: Icons.skip-next-36;
+                clicked => {
+                    root.music-next();
+                }
+            }
+            LevelBar {
+                x: 32px;
+                y: 488px;
+                width: parent.width - 64px;
+                icon: root.volume == 0 ? Icons.volume-off-28
+                    : root.volume >= 67 ? Icons.volume-high-28
+                    : root.volume >= 34 ? Icons.volume-medium-28 : Icons.volume-low-28;
+                level: root.volume;
+                value: root.volume + "%";
+                changed(v) => {
+                    root.control-volume(v);
+                }
+            }
+        }
+
+        // -- Over a video that fills the width: home (left) and the time (right) above, shown
+        // and hidden with the bar below (a tap). In the band above the video when there is one
+        // (a sideways phone leaves ~104 px), else over the picture on a veil.
+        if !root.mirror-sides: mirror-top := Rectangle {
+            property <length> band: (root.height - root.mirror-h) / 2;
+            property <bool> fits: self.band >= 56px;
+            x: 0;
+            y: 0;
+            width: root.width;
+            height: max(104px, self.band);
+            opacity: root.mirror-chrome ? 1 : 0;
+            animate opacity { duration: 180ms; }
+            background: self.fits ? transparent : Theme.bg.with-alpha(0.55);
+            MirrorHomeButton {
+                x: 24px;
+                y: max(16px, (parent.height - self.height) / 2);
+                enabled-touch: mirror-top.opacity > 0.5;
+                clicked => {
+                    root.page = "home";
+                }
+            }
+            Text {
+                x: parent.width - 24px - self.width;
+                y: (parent.height - self.height) / 2;
+                text: root.clock;
+                font-size: 40px;
+                font-weight: 300;
+                color: Theme.text;
+            }
+        }
+
+        // -- Over a video that fills the screen: the bar of controls, up from the bottom edge
+        // on a tap (in the bottom band of a sideways phone), away 4 s after the last touch.
+        if !root.mirror-sides: Rectangle {
+            x: (parent.width - self.width) / 2;
+            // Centred in the band below the video when it has room (a sideways phone), else
+            // 16 px off the bottom edge, over the picture.
+            property <length> vband: (root.height - root.mirror-h) / 2;
+            y: !root.mirror-chrome ? parent.height + 8px
+                : self.vband >= self.height + 8px ? parent.height - self.vband + (self.vband - self.height) / 2
+                : parent.height - 16px - self.height;
+            animate y {
+                duration: 180ms;
+                easing: ease-out;
+            }
+            width: 760px;
+            height: 88px;
+            border-radius: 44px;
+            background: Theme.surface;
+            border-width: 1px;
+            border-color: Theme.line;
+            TouchArea {
+                clicked => {
+                    root.mirror-poked();
+                }
+            }
+            // (Home is above, with the time.)
+            Icon {
+                x: 24px;
+                y: 30px;
+                width: 28px;
+                height: 28px;
+                source: Icons.cast-connected-28;
+                color: Theme.accent;
+            }
+            Text {
+                x: 64px;
+                width: parent.width - 64px - 248px;
+                height: parent.height;
+                text: root.mirror-source;
+                font-size: 24px;
+                color: Theme.text-2;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            GlyphButton {
+                x: parent.width - 236px;
+                y: 12px;
+                icon: Icons.skip-previous-36;
+                clicked => {
+                    root.mirror-poked();
+                    root.music-previous();
+                }
+            }
+            Rectangle {
+                x: parent.width - 164px;
+                y: 8px;
+                width: 72px;
+                height: 72px;
+                border-radius: 36px;
+                background: play-touch.pressed ? Theme.accent-deep.brighter(0.5) : Theme.accent-deep;
+                border-width: 2px;
+                border-color: Theme.accent.with-alpha(0.9);
+                Icon {
+                    x: 22px;
+                    y: 22px;
+                    width: 28px;
+                    height: 28px;
+                    source: root.music-paused ? Icons.play-28 : Icons.pause-28;
+                    color: Theme.text;
+                }
+                play-touch := TouchArea {
+                    clicked => {
+                        Feedback.tap();
+                        root.mirror-poked();
+                        root.music-toggle();
+                    }
+                }
+            }
+            GlyphButton {
+                x: parent.width - 80px;
+                y: 12px;
+                icon: Icons.skip-next-36;
+                clicked => {
+                    root.mirror-poked();
+                    root.music-next();
+                }
+            }
+        }
+    }
+
+
+    CasaScreen {
+        y: Grid.home-height;
+        width: root.width;
+        height: root.height - self.y;
+        clip: true;
+        character-name: root.character-name;
+        stage-pose: root.pose;
+        error-pose: root.error-pose;
+        stage-cx: root.character-cx;
+        stage-top: root.character-top;
+        stage-height: root.character-height;
+        stage-background: root.character-background;
+        // Swipe in from the home button's edge, as over Home Assistant's view (the same edge,
+        // CasaBridge.edge): far enough in, home; the mirroring goes on.
+        mirror-swipe := TouchArea {
+            property <string> e: CasaBridge.edge;
+            property <length> d: self.e == "right" ? self.pressed-x - self.mouse-x
+                : self.e == "left" ? self.mouse-x - self.pressed-x
+                : self.e == "top" ? self.mouse-y - self.pressed-y : self.pressed-y - self.mouse-y;
+            x: self.e == "right" ? parent.width - 36px : 0;
+            y: self.e == "bottom" ? parent.height - 36px : 0;
+            width: self.e == "left" || self.e == "right" ? 36px : parent.width;
+            height: self.e == "left" || self.e == "right" ? parent.height : 36px;
+            pointer-event(ev) => {
+                if (ev.kind == PointerEventKind.up && self.d > 120px) {
+                    Feedback.back();
+                    root.page = "home";
+                }
+            }
+        }
+    }
+
+    // "Okay Alfred" with Home Assistant's view open: a bar over its toolbar instead of leaving
+    // the dashboard (you see the switch flip while he answers). Two lines at most; a longer
+    // answer goes to Alfred's layout and comes back (Rust closes and reopens the view).
+    // It slides down from the top edge when the conversation starts and back up when it ends
+    // (translate only); out of the way above the screen otherwise.
+    if CasaBridge.visible || (root.mirror-t > 0.999 && !root.mirror-sides): Rectangle {
+        property <length> bar-height: clamp(bar-text.preferred-height + 32px, 80px, 128px);
+        x: (root.width - self.width) / 2;
+        y: root.conversation ? (CasaBridge.visible ? Grid.home-height + 16px : 16px) : -self.height - 8px;
+        animate y {
+            duration: 180ms;
+            easing: ease-out;
+        }
+        width: 720px;
+        height: self.bar-height;
+        border-radius: 28px;
+        background: Theme.surface;
+        border-width: 2px;
+        border-color: root.state-color.with-alpha(0.6);
+        TouchArea { }
+        Rectangle {
+            x: 12px;
+            y: (parent.height - self.height) / 2;
+            width: 56px;
+            height: 56px;
+            border-radius: 28px;
+            background: Theme.bg;
+            clip: true;
+            Image {
+                width: parent.width;
+                height: parent.height;
+                source: Icons.microphone-44;
+                image-fit: cover;
+            }
+        }
+        bar-text := Text {
+            x: 84px;
+            y: (parent.height - min(self.preferred-height, 68px)) / 2;
+            width: parent.width - 84px - 200px;
+            height: min(self.preferred-height, 68px);
+            text: root.state == "speaking" ? root.answer
+                : root.state == "listening" ? root.phrase-listening
+                : root.state == "thinking" ? (root.heard != "" ? "«" + root.heard + "»" : root.phrase-thinking)
+                : root.state == "error" ? root.phrase-error : root.answer;
+            font-size: 28px;
+            color: Theme.text;
+            wrap: word-wrap;
+            overflow: elide;
+            vertical-alignment: center;
+        }
+        // A small wave: every third bar of the big one.
+        for v[i] in root.wave: Rectangle {
+            visible: mod(i, 3) == 0;
+            x: parent.width - 196px + floor(i / 3) * 5px;
+            y: (parent.height - self.height) / 2;
+            width: 3px;
+            height: 4px + v * 40px;
+            border-radius: 1.5px;
+            background: root.state-color.with-alpha(0.35 + 0.65 * min(1, v * 1.6));
+        }
+        Rectangle {
+            x: parent.width - 76px;
+            y: (parent.height - self.height) / 2;
+            width: 64px;
+            height: 64px;
+            Rectangle {
+                x: 4px;
+                y: 4px;
+                width: 56px;
+                height: 56px;
+                border-radius: 28px;
+                background: bar-stop.pressed ? Theme.surface-2 : Theme.bg.mix(root.state-color, 0.82);
+                border-width: 2px;
+                border-color: root.state-color.with-alpha(0.9);
+                Rectangle {
+                    x: 19px;
+                    y: 19px;
+                    width: 18px;
+                    height: 18px;
+                    border-radius: 3px;
+                    background: Theme.text;
+                }
+            }
+            bar-stop := TouchArea {
+                clicked => {
+                    root.stop-clicked();
+                }
+            }
+        }
+    }
+
+    // ---- The control center: pull down from the physical top edge, including over HA.
+    // A tap outside the panel, a swipe up or the chevron closes it.
+    if root.desk && !root.control-open && root.page != "mirror": TouchArea {
+        x: Grid.stage-width;
+        y: 0;
+        width: root.width - Grid.stage-width;
+        height: 40px;
+        moved => {
+            if self.mouse-y - self.pressed-y > 48px {
+                root.control-opened();
+                root.control-open = true;
+            }
+        }
+    }
+    if root.control-open: TouchArea {
+        x: 0;
+        width: root.width;
+        height: root.height;
+        clicked => {
+            root.control-open = false;
+        }
+    }
+    control := Rectangle {
+        x: Grid.col-x - 24px;
+        y: root.control-open ? 0 : -self.height;
+        width: Grid.col-width + 48px;
+        height: root.music-playing ? 760px : Grid.home-height;
+        background: Theme.bg;
+        clip: true;
+        animate y {
+            duration: 260ms;
+            easing: cubic-bezier(0.05, 0.7, 0.1, 1.0);
+        }
+        // Behind the controls: a swipe up closes.
+        TouchArea {
+            moved => {
+                if self.pressed-y - self.mouse-y > 48px {
+                    root.control-open = false;
+                }
+            }
+        }
+        for t[i] in root.control-tiles: ControlTile {
+            x: 24px + mod(i, 3) * (self.width + 24px);
+            y: 32px + floor(i / 3) * (self.height + 16px);
+            icon: t.key == "wifi" ? (t.on ? Icons.wifi-32 : Icons.wifi-off-32)
+                : t.key == "motion" ? Icons.account-voice-28
+                : t.key == "squeezelite" ? Icons.music-note-32
+                : t.key == "airplay" ? Icons.cast-audio-32
+                : t.key == "mic" ? (t.on ? Icons.microphone-32 : Icons.microphone-off-32)
+                : t.key == "night" ? Icons.weather-night-32
+                : Icons.view-dashboard-32;
+            label: t.label;
+            status: t.status;
+            on: t.on;
+            enabled: t.enabled;
+            tappable: t.tappable;
+            clicked => {
+                root.control-tile(t.key);
+            }
+        }
+        LevelBar {
+            x: 24px;
+            y: 312px;
+            width: Grid.col-width;
+            icon: root.volume == 0 ? Icons.volume-off-28
+                : root.volume >= 67 ? Icons.volume-high-28
+                : root.volume >= 34 ? Icons.volume-medium-28 : Icons.volume-low-28;
+            level: root.volume;
+            value: root.volume + "%";
+            changed(v) => {
+                root.control-volume(v);
+            }
+        }
+        LevelBar {
+            x: 24px;
+            y: 400px;
+            width: Grid.col-width - 112px - 184px - 32px;
+            icon: Icons.brightness-6-28;
+            level: root.brightness;
+            value: root.brightness-auto ? "" : root.brightness + "%";
+            dim: root.brightness-auto;
+            changed(v) => {
+                root.control-brightness(v);
+            }
+        }
+        Chip {
+            x: 24px + Grid.col-width - 112px - 184px - 16px;
+            y: 404px;
+            width: 112px;
+            label: root.brightness-label;
+            chosen: root.brightness-auto;
+            clicked => {
+                root.control-brightness-auto();
+            }
+        }
+        Chip {
+            x: 24px + Grid.col-width - 184px;
+            y: 404px;
+            width: 184px;
+            label: root.t.dimming-label;
+            chosen: root.dimming;
+            clicked => { root.dimming-changed(!root.dimming); }
+        }
+        if root.music-playing: Rectangle {
+            x: 24px;
+            y: 496px;
+            width: Grid.col-width;
+            height: 104px;
+            border-radius: Grid.tile-radius;
+            background: Theme.surface;
+            border-width: 1px;
+            border-color: Theme.line;
+            Rectangle {
+                x: 16px;
+                y: 16px;
+                width: 72px;
+                height: 72px;
+                border-radius: 12px;
+                clip: true;
+                background: Theme.surface-2;
+                Image {
+                    width: parent.width;
+                    height: parent.height;
+                    source: root.music-cover;
+                    image-fit: ImageFit.cover;
+                }
+                // No cover art for this track: a note, never the previous track's picture.
+                Icon {
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    width: 32px;
+                    height: 32px;
+                    source: Icons.music-note-32;
+                    color: Theme.text-3;
+                    visible: root.music-cover.width == 0;
+                }
+            }
+            Text {
+                x: 108px;
+                y: 18px;
+                width: parent.width - 108px - 96px;
+                text: root.music-title;
+                font-size: 28px;
+                color: Theme.text;
+                overflow: elide;
+            }
+            Text {
+                x: 108px;
+                y: 56px;
+                width: parent.width - 108px - 96px;
+                text: root.music-artist + " · " + root.music-source;
+                font-size: 24px;
+                color: Theme.text-2;
+                overflow: elide;
+            }
+            GlyphButton {
+                x: parent.width - 80px;
+                y: 20px;
+                icon: root.music-paused ? Icons.play-28 : Icons.pause-28;
+                icon-color: Theme.accent;
+                clicked => {
+                    root.music-toggle();
+                }
+            }
+        }
+        BareButton {
+            x: Grid.col-cx - (Grid.col-x - 24px) - self.width / 2;
+            y: parent.height - 136px;
+            icon: Icons.chevron-up-48;
+            label: root.t.close;
+            clicked => {
+                root.control-open = false;
+            }
+        }
+    }
+
+    // ---- The volume HUD, next to the keys (top right at 270 degrees), over everything.
+    if root.volume-shown: VolumeHud {
+        x: Grid.col-x + Grid.col-width - self.width;
+        y: 16px;
+        level: root.volume;
+    }
+    // Privacy guidance shares the layout, while its two physical edge pointers stay distinct.
+    if root.dialog == "mic-switch" || root.dialog == "camera-cover": HardwareSwitchGuide {
+        width: root.width; height: root.height;
+        camera: root.dialog == "camera-cover";
+        title: self.camera ? root.t.camera-closed-title : root.t.mic-blocked-title;
+        detail: self.camera ? root.t.camera-closed-hint : root.t.mic-blocked-hint;
+        hardware-label: root.t.hardware-switch-label;
+        state-hint: root.t.hardware-switch-hint;
+        acknowledge: root.t.hardware-switch-ack;
+        dismissed => { root.dialog = ""; }
+    }
+
+}

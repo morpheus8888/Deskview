@@ -1,0 +1,22 @@
+{
+  "title": "Alfred Direct Audio",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Alfred Direct Audio",
+        "description": "Send original voice audio to the existing Gemini agent, with Google STT and local Whisper as ordered backups.",
+        "data": {
+          "source_agent": "Existing Alfred Gemini agent",
+          "google_stt": "Google STT backup",
+          "whisper_stt": "Local Whisper backup"
+        }
+      }
+    },
+    "error": {
+      "invalid_entities": "Select the existing Gemini agent and two distinct, available STT engines."
+    },
+    "abort": {
+      "already_configured": "Direct audio is already configured."
+    }
+  }
+}

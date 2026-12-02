@@ -1,0 +1,15 @@
+{
+  "source": "https://github.com/chuanqi305/MobileNet-SSD",
+  "model": "MobileNet-SSD VOC0712",
+  "files": {
+    "mobilenet.caffemodel": "52eed8be80522c152a17fb56740de705b79881bde1a167e0e747310523685fc7",
+    "deploy.prototxt": "2d180f723b3109e21f8287f6b3c691390d07b60eed998327cd3259ffa0e50608"
+  },
+  "classes": {
+    "8": "cat",
+    "15": "person"
+  },
+  "threshold": 0.25,
+  "preprocessing": "upright native JPEG (--rotation 0); optional legacy --rotation 180; size300x300 scale .007843 mean127.5 swapRB false; fallback lower60%",
+  "dependencies": "requirements-vision.txt"
+}
