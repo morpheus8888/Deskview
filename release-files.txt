@@ -1,5 +1,6 @@
 .github/workflows/check.yml
 .gitignore
+CONTRIBUTING.md
 CREDITS.md
 LICENSE
 README.en.md
@@ -773,6 +774,7 @@ development/alfred-vertical-src/crates/wyoming/README.md
 development/alfred-vertical-src/crates/wyoming/fixtures/announce-22050.wav
 development/alfred-vertical-src/crates/wyoming/fixtures/answer-22050.wav
 development/alfred-vertical-src/crates/wyoming/fixtures/info-expected.json
+development/alfred-vertical-src/crates/wyoming/fixtures/python-frames.bin
 development/alfred-vertical-src/crates/wyoming/src/bin/fake-ha.rs
 development/alfred-vertical-src/crates/wyoming/src/bin/stub-satellite.rs
 development/alfred-vertical-src/crates/wyoming/src/client.rs

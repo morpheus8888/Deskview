@@ -115,3 +115,5 @@ Music Assistant must already be running with a compatible player provider. Spoti
 ## Build and attribution
 
 Deskview builds on Andrea Mattera’s Home Companion and ThinkSmart View Debian. Alfred is the bundled voice character. The project includes the portrait interface, integration work, hardware adaptations and installer described above. To explore the eight installation stages without connecting hardware, run <code>./avvia.sh --demo --lang en</code> from the checkout. [Source layout and build instructions](docs/sviluppo.md) · [Credits and licenses](CREDITS.md)
+
+To work on the installer, application or hardware integrations, start with the [contributing guide](CONTRIBUTING.md).
