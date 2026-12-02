@@ -1,0 +1,22 @@
+{
+  "title": "Deskview Direct Audio",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Deskview Direct Audio",
+        "description": "Invia la voce originale al tuo agente Gemini. In caso di errore vengono provati prima Google STT e poi Whisper locale.",
+        "data": {
+          "source_agent": "Il tuo agente di conversazione Gemini",
+          "google_stt": "Motore Google STT di riserva",
+          "whisper_stt": "Motore Whisper locale di riserva"
+        }
+      }
+    },
+    "error": {
+      "invalid_entities": "Scegli un agente Gemini disponibile e due motori STT distinti."
+    },
+    "abort": {
+      "already_configured": "Audio diretto è già configurato."
+    }
+  }
+}

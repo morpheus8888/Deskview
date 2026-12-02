@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-FileCopyrightText: 2026 Andrea Mattera
 import unittest
+from unittest.mock import patch
 import query
 
 
@@ -11,7 +12,11 @@ class RadioQueryTests(unittest.TestCase):
         self.assertEqual(query.query_parameters(6, 0)['order'], 'name')
 
     def test_filters_pagination_and_small_bounded_pages(self):
-        self.assertEqual(query.query_parameters(4, 16)['countrycode'], 'IT')
+        for code in ('CA', 'ch'):
+            with patch.dict(query.os.environ, DESKVIEW_REGION=code):
+                self.assertEqual(query.query_parameters(4, 16)['countrycode'], code.upper())
+        with patch.dict(query.os.environ, DESKVIEW_REGION=''):
+            self.assertNotIn('countrycode', query.query_parameters(4, 16))
         self.assertEqual(query.query_parameters(5, 0, 'jazz')['tag'], 'jazz')
         self.assertEqual(query.query_parameters(1, 0)['limit'], 9)
         for mode, offset, tag in [(9, 0, ''), (2, -1, ''), (5, 0, '../')]:

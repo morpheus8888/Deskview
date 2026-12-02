@@ -32,14 +32,14 @@ class FreshSetup(unittest.TestCase):
                 template = ROOT / 'payload/app/packaging/brain.toml.in'
             packaging.joinpath('brain.toml.in').write_bytes(template.read_bytes())
             addresses = []
-            for serial, ha, camera, language in (
-                ('B721', 'http://north.example:8123', '', 'en'),
-                ('C489', 'http://delta.example:9081', 'rtsp://relay.example:9554/feed-87', 'it'),
+            for serial, ha, camera, language, country in (
+                ('B721', 'http://north.example:8123', '', 'en', 'CA'),
+                ('C489', 'http://delta.example:9081', 'rtsp://relay.example:9554/feed-87', 'it', 'CH'),
             ):
                 session, image = folder / serial, folder / (serial + '-image')
                 session.mkdir()
                 settings = dict(serial=serial, name=serial, hostname='view-' + serial.lower(),
-                                language=language, ha_url=ha, frigate_url=camera)
+                                language=language, country=country, ha_url=ha, frigate_url=camera)
                 (session / 'settings.json').write_text(json.dumps(settings))
                 configure.configure(image, session, payload)
                 etc = image / 'etc/home-companion'
@@ -47,10 +47,15 @@ class FreshSetup(unittest.TestCase):
                 self.assertEqual(cfg['web']['path'], '/')
                 self.assertEqual(cfg['camera']['enabled'], bool(camera))
                 self.assertEqual((etc / 'camera-url').read_text().strip(), camera)
-                self.assertEqual(cfg['home_assistant']['url'], ha)
+                self.assertEqual(cfg['home_assistant']['url'], '')
+                self.assertEqual(cfg['satellite']['allowed'], [])
+                prefs = tomllib.loads((image / 'var/lib/home-companion/settings.toml').read_text())
+                self.assertEqual(prefs['ha_url'], ha)
+                dropin = image / 'etc/systemd/system/home-companion.service.d/25-region.conf'
+                self.assertIn('DESKVIEW_REGION=' + country, dropin.read_text())
                 self.assertEqual(cfg['music']['entity_id'], '')
                 self.assertEqual(cfg['character']['language'], language)
-                self.assertEqual(tomllib.loads((etc / 'brain.toml').read_text())['home_assistant']['url'], ha)
+                self.assertEqual(tomllib.loads((etc / 'brain.toml').read_text())['home_assistant']['url'], '')
                 addresses.append(cfg['squeezelite']['mac'])
                 runtime = os.environ.get('THINKSMART_TEST_RUNTIME')
                 if runtime:
@@ -65,6 +70,12 @@ class FreshSetup(unittest.TestCase):
                     report = subprocess.check_output(
                         [runtime, 'check-config', '--config', isolated], text=True)
                     self.assertIn('locale: ' + language + ' (', report)
+                    page = subprocess.check_output([runtime, 'web-url', '--config', isolated], text=True)
+                    self.assertIn(ha, page)
+                    switched = image / 'var/lib/home-companion/settings.toml'
+                    switched.write_text('ha_url = "http://replacement.example:8194"\n')
+                    page = subprocess.check_output([runtime, 'web-url', '--config', isolated], text=True)
+                    self.assertIn('http://replacement.example:8194', page)
             self.assertNotEqual(*addresses)
 
     def test_discovery_relink_restart_and_permission_failure(self):
@@ -74,7 +85,8 @@ class FreshSetup(unittest.TestCase):
             folder = Path(work)
             cfg, auth = folder/'body.toml', folder/'auth.json'
             origin = 'http://blue.example:8080'
-            cfg.write_text(f'[home_assistant]\nurl = "{origin}"\n[music]\nentity_id = ""\nconfig_entry_id = ""\n')
+            (folder / 'settings.toml').write_text(f'ha_url = "{origin}"\n')
+            cfg.write_text(f'[home_assistant]\nurl = ""\n[music]\nentity_id = ""\nconfig_entry_id = ""\n')
             def link(server, key):
                 auth.write_text(json.dumps(dict(hass_url=server, refresh_token=key, access_token='fixture',
                                                 expires_at=4102444800)))

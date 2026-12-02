@@ -53,9 +53,9 @@ def main():
         (base/'payload').symlink_to('/var/lib/thinksmart-installer/'+__version__+'/payload')
         menu = pkg/'usr/share/applications/thinksmart-installer.desktop'
         menu.parent.mkdir(parents=True)
-        menu.write_text('[Desktop Entry]\nType=Application\nName=ThinkSmart Installer\n'
-                        'Comment=Install Alfred on Lenovo ThinkSmart View\nIcon=computer\nTerminal=true\n'
-                        'Exec=/usr/lib/thinksmart-installer/scripts/desktop.sh\nCategories=System;Utility;\n')
+        menu.write_text('[Desktop Entry]\nType=Application\nName=Deskview Installer\n'
+                        'Comment=Install Deskview on Lenovo ThinkSmart View\nIcon=computer\nTerminal=true\n'
+                        'Exec=/usr/lib/thinksmart-installer/scripts/desktop.sh\nCategories=System;\n')
         notices = pkg/'usr/share/doc/thinksmart-installer'
         notices.mkdir(parents=True)
         shutil.copy2(ROOT/'LICENSE', notices/'COPYING')

@@ -8,7 +8,7 @@
 # stands in for the body). home-companion.service is DRM master, so it is stopped for the test and ALWAYS
 # started again at the end (time up, Ctrl+C, or anything failing).
 #
-#   casa.sh [minutes] [path]        e.g. casa.sh 10 lovelace/0   (default: 10 minutes, Overview)
+#   HA_URL=http://ha.example:8123 casa.sh [minutes] [path]    (default: 10 minutes, dashboard root)
 #
 # While it runs, from another shell (the viewer forwards to the helper):
 #   echo hide > /root/webview-test/casa/viewer.ctl        show, hide, reload, back,
@@ -23,10 +23,10 @@
 
 set -u
 
-HA_URL="http://HOME-ASSISTANT:8123"   # Home Assistant's base URL: set it on the device only
+: "${HA_URL:?Set HA_URL to your local Home Assistant origin}"
 
 MINUTES=${1:-10}
-PAGE=${2:-lovelace/0}
+PAGE=${2:-/}
 HERE=$(cd "$(dirname "$0")" && pwd)
 C=/root/browser-test/chroot
 TOKEN=/root/browser-test/tok.json
@@ -40,7 +40,6 @@ case $MINUTES in '' | *[!0-9]*) echo "usage: $0 [minutes] [path]" >&2; exit 2 ;;
 for f in "$C/home/kiosk/src/home-companion-web/home-companion-web" "$TOKEN" "$HERE/webview-viewer" "$MESA"; do
     [ -e "$f" ] || { echo "missing: $f" >&2; exit 1; }
 done
-case $HA_URL in *HOME-ASSISTANT*) echo "set HA_URL at the top of $0" >&2; exit 1 ;; esac
 KIOSK_UID=$(chroot "$C" id -u kiosk) || { echo "no kiosk user in the test root" >&2; exit 1; }
 
 mkdir -p "$OUT"
@@ -83,23 +82,25 @@ trap 'exit 130' INT TERM HUP
 cat > "$C/root/inside-casa.sh" <<'EOF'
 #!/bin/sh
 mkdir -p /tmp/xdg-kiosk && chown kiosk /tmp/xdg-kiosk && chmod 700 /tmp/xdg-kiosk
-exec su kiosk -s /bin/sh -c "export XDG_RUNTIME_DIR=/tmp/xdg-kiosk HOME=/home/kiosk FD_MESA_DEBUG=sysmem \
-GBM_BACKENDS_PATH=/usr/local/lib/mesa-freedreno/gbm; cd /home/kiosk; exec /home/kiosk/src/home-companion-web/home-companion-web \
---token-stdin --socket '$1' --url '$2' --theme dark \
---data-dir /home/kiosk/home-companion-web/data --cache-dir /home/kiosk/home-companion-web/cache"
+cd /home/kiosk || exit 1
+exec runuser -u kiosk -- env XDG_RUNTIME_DIR=/tmp/xdg-kiosk HOME=/home/kiosk FD_MESA_DEBUG=sysmem \
+GBM_BACKENDS_PATH=/usr/local/lib/mesa-freedreno/gbm /home/kiosk/src/home-companion-web/home-companion-web \
+--token-stdin --socket "$1" --url "$2" --theme dark \
+--data-dir /home/kiosk/home-companion-web/data --cache-dir /home/kiosk/home-companion-web/cache
 EOF
 mkdir -p "$C/.oldroot"
-URL="$HA_URL/$PAGE"
+URL="${HA_URL%/}/${PAGE#/}"
 echo "casa: $URL for $MINUTES min; logs in $OUT"
 {
     python3 -c 'import json,sys; print(json.dumps(json.load(open(sys.argv[1])), separators=(",", ":")))' "$TOKEN"
     exec cat "$OUT/helper.ctl"
-} 3>&- 4>&- | unshare --mount --propagation private /bin/bash -c "
+} 3>&- 4>&- | unshare --mount --propagation private /bin/bash -c '
     set -e
-    mount --bind $C $C
-    for d in dev dev/pts dev/shm proc sys run/udev; do mkdir -p $C/\$d; mount --bind /\$d $C/\$d; done
-    cd $C; pivot_root . .oldroot; umount -l /.oldroot
-    exec /bin/sh /root/inside-casa.sh '$SOCK_INSIDE' '$URL'" > "$OUT/helper.log" 2>&1 3>&- 4>&- &
+    root=$1
+    mount --bind "$root" "$root"
+    for d in dev dev/pts dev/shm proc sys run/udev; do mkdir -p "$root/$d"; mount --bind "/$d" "$root/$d"; done
+    cd "$root"; pivot_root . .oldroot; umount -l /.oldroot
+    exec /bin/sh /root/inside-casa.sh "$2" "$3"' sh "$C" "$SOCK_INSIDE" "$URL" > "$OUT/helper.log" 2>&1 3>&- 4>&- &
 HELPER=$!
 
 for _ in $(seq 1 100); do [ -S "$SOCK" ] && break; sleep 0.2; done

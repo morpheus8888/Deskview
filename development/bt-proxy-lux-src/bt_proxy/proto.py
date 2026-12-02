@@ -578,10 +578,10 @@ MSG_LIST_ENTITIES_SENSOR_RESPONSE = 16
 MSG_SENSOR_STATE_RESPONSE = 25
 AMBIENT_KEY = 0x4C555801
 
-def encode_ambient_sensor_info() -> bytes:
+def encode_ambient_sensor_info(language='en') -> bytes:
     return (encode_field_string(1, "ambient_illuminance")
             + encode_field_fixed32(2, AMBIENT_KEY)
-            + encode_field_string(3, "Luminosità ambiente")
+            + encode_field_string(3, "Luminosità ambiente" if language == "it" else "Ambient illuminance")
             + encode_field_string(5, "mdi:brightness-5")
             + encode_field_string(6, "lx")
             + encode_field_varint(7, 1)
@@ -600,10 +600,10 @@ MSG_LIST_ENTITIES_BINARY_SENSOR_RESPONSE = 12
 MSG_BINARY_SENSOR_STATE_RESPONSE = 21
 MOTION_KEY = 0x4D4F5401
 
-def encode_motion_sensor_info() -> bytes:
+def encode_motion_sensor_info(language='en') -> bytes:
     return (encode_field_string(1, 'camera_motion')
             + encode_field_fixed32(2, MOTION_KEY)
-            + encode_field_string(3, 'Movimento ambiente')
+            + encode_field_string(3, 'Movimento ambiente' if language == 'it' else 'Room motion')
             + encode_field_string(5, 'motion')
             + encode_field_string(8, 'mdi:motion-sensor'))
 

@@ -10,36 +10,50 @@ import shlex
 import shutil
 import struct
 import subprocess
+import tempfile
 import zipfile
 from .common import ROOT, download, run, sha256, write_json, write_private
 from .gpt import require, SECTOR
 
-MODELS = {
-    'it': ('vosk-model-small-it-0.22', '9ec65e75861d1c6c2e457cccd932705340dcdf233f5b239f00733b4de0bf3267'),
-    'en': ('vosk-model-small-en-us-0.15', '30f26242c4eb449f948e42cb302dd7a686cb29a3423a8367f99ff41780942498'),
-}
+from .ui import LANGUAGE_PROFILES
 
 
-def prepare_models(session, language):
-    model, digest = MODELS[language]
-    archive = session / (model + '.zip')
-    download(f'https://alphacephei.com/vosk/models/{model}.zip', archive, digest)
-    out = session / 'models' / language
-    if not (out / 'am/final.mdl').exists():
-        out.mkdir(parents=True, exist_ok=True)
-        with zipfile.ZipFile(archive) as zf:
-            for info in zf.infolist():
-                relative = Path(info.filename).relative_to(model)
-                require(not relative.is_absolute() and '..' not in relative.parts,
-                        'Percorso non valido nel modello vocale')
-                target = out / relative
-                if info.is_dir():
-                    target.mkdir(parents=True, exist_ok=True)
-                else:
-                    target.parent.mkdir(parents=True, exist_ok=True)
-                    with zf.open(info) as source, target.open('wb') as dest:
-                        shutil.copyfileobj(source, dest)
-        run(['python3', ROOT / 'payload/app/tools/slim-vosk-model.py', out])
+
+def prepare_voice_models(session):
+    models = session / 'models'
+    models.mkdir(exist_ok=True)
+    for language, profile in LANGUAGE_PROFILES.items():
+        name, digest = profile['model'], profile['sha256']
+        archive = session / (name + '.zip')
+        download(f'https://alphacephei.com/vosk/models/{name}.zip', archive, digest)
+        # Rebuild from the verified ZIP on every retry. A partial extraction
+        # can already contain final.mdl while still missing its vocabulary.
+        with tempfile.TemporaryDirectory(dir=models.parent) as temp:
+            stage = Path(temp) / language
+            stage.mkdir()
+            with zipfile.ZipFile(archive) as source:
+                for info in source.infolist():
+                    relative = Path(info.filename).relative_to(name)
+                    require(not relative.is_absolute() and '..' not in relative.parts,
+                            'Percorso non valido nel modello vocale')
+                    target = stage / relative
+                    if info.is_dir():
+                        target.mkdir(parents=True, exist_ok=True)
+                    else:
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        with source.open(info) as inp, target.open('wb') as out:
+                            shutil.copyfileobj(inp, out)
+            run(['python3', ROOT / 'payload/app/tools/slim-vosk-model.py', stage])
+            required = ('am/final.mdl', 'graph/HCLr.fst', 'graph/words.txt')
+            require(all((stage / f).is_file() for f in required), 'Modello vocale incompleto')
+            dest = models / language
+            if dest.exists():
+                dest.rename(Path(temp) / 'previous')
+            stage.rename(dest)
+
+
+def prepare_models(session):
+    prepare_voice_models(session)
     vision = session / 'vision-models'
     vision.mkdir(exist_ok=True)
     manifest = json.loads((ROOT / 'payload/helpers/vision-model.json').read_text())
@@ -80,7 +94,7 @@ def build(session, settings, system_sectors):
     settings_file = session / 'settings.json'
     write_json(settings_file, settings)
     print('Scarico e verifico i modelli vocali e di movimento…', flush=True)
-    prepare_models(session, settings['language'])
+    prepare_models(session)
     key = session / 'installer-key'
     if not key.exists():
         run(['ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-C', 'thinksmart-installer', '-f', key])

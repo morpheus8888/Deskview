@@ -10,6 +10,7 @@ import socket
 import subprocess
 import struct
 import time
+import tomllib
 from . import proto
 
 CONTROL = "/run/home-companion/control.sock"
@@ -50,7 +51,7 @@ ENTITIES = (
     Entity(0x414C0010,"binary","dnd_available","Regola Non disturbare disponibile","mdi:bell-check",diagnostic=True),
     Entity(0x414C0011,"binary","media_playing","Riproduzione musicale","mdi:play-circle"),
     Entity(0x414C0012,"binary","ha_linked","Account Home Assistant collegato","mdi:home-assistant",diagnostic=True),
-    Entity(0x414C0013,"binary","body_online","Alfred disponibile","mdi:heart-pulse",device_class="connectivity",diagnostic=True),
+    Entity(0x414C0013,"binary","body_online","Assistente disponibile","mdi:heart-pulse",device_class="connectivity",diagnostic=True),
     Entity(0x414C0014,"text","phase","Fase assistente","mdi:account-voice"),
     Entity(0x414C0015,"text","page","Pagina schermo","mdi:monitor-dashboard",diagnostic=True),
     Entity(0x414C0016,"text","media_source","Sorgente musicale","mdi:music-box"),
@@ -75,8 +76,56 @@ def fixed(fields, field):
 def floating(field,value):
     return proto.encode_varint((field<<3)|proto.FIXED32)+struct.pack("<f",value)
 
-def info(e):
-    out=proto.encode_field_string(1,"alfred_"+e.field)+proto.encode_field_fixed32(2,e.key)+proto.encode_field_string(3,e.name)
+def display_language(config=Path('/etc/home-companion/home-companion.toml'),
+                     settings=Path('/var/lib/home-companion/settings.toml')):
+    for path, section in ((settings, None), (config, 'character')):
+        try:
+            values = tomllib.loads(path.read_text())
+            language = (values if section is None else values.get(section, {})).get('language')
+        except (OSError, ValueError):
+            continue
+        if isinstance(language, str) and language:
+            return language.split('-')[0].lower()
+    return 'en'
+
+
+ENGLISH_NAMES = {
+    'volume': 'Master volume',
+    'dnd': 'Do not disturb',
+    'dnd_follow': 'Follow Home Assistant quiet hours',
+    'microphone': 'Microphone',
+    'airplay': 'AirPlay receiver',
+    'squeezelite': 'Music Assistant receiver',
+    'brightness': 'Screen brightness',
+    'brightness_auto': 'Automatic brightness',
+    'motion_screen': 'Motion wake',
+    'motion_timeout': 'Screen timeout',
+    'dimming': 'Idle dimming',
+    'screen': 'Screen',
+    'microphone_blocked': 'Physical microphone block',
+    'camera_covered': 'Camera covered',
+    'camera_available': 'Camera available',
+    'dnd_available': 'Quiet hours rule available',
+    'media_playing': 'Media playing',
+    'ha_linked': 'Home Assistant account linked',
+    'body_online': 'Companion online',
+    'phase': 'Assistant phase',
+    'page': 'Screen page',
+    'media_source': 'Media source',
+    'media_title': 'Media title',
+    'brightness_actual': 'Actual screen brightness',
+    'uptime': 'Uptime',
+    'memory_available': 'Available memory',
+    'cpu_temperature': 'CPU temperature',
+    'wifi_signal': 'Wi-Fi signal',
+    'home': 'Show Home',
+    'stop': 'Stop speech and alerts',
+}
+
+
+def info(e, language='en'):
+    label = e.name if language == 'it' else ENGLISH_NAMES[e.field]
+    out=proto.encode_field_string(1,"alfred_"+e.field)+proto.encode_field_fixed32(2,e.key)+proto.encode_field_string(3,label)
     icon_field=8 if e.kind=="binary" else 5
     out+=proto.encode_field_string(icon_field,e.icon)
     if e.kind=="number":

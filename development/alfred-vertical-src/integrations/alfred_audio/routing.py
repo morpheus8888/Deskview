@@ -17,12 +17,30 @@ MAX_AUDIO_BYTES = 16000 * 2 * 60
 MAX_TURNS = 6
 PENDING_TTL = 90
 HISTORY_TTL = 900
+INPUT_LANGUAGES = ("it", "it-IT", "it-CH", "en", "en-US", "en-GB", "en-CA", "en-AU",
+                   "en-NZ", "en-IE", "en-IN", "en-ZA")
 AUDIO_PROMPT = (
-    "La richiesta dell'utente è nell'audio allegato. Ascoltala e rispondi alla "
-    "richiesta usando le tue istruzioni e gli strumenti disponibili. "
-    "Per prima cosa chiama audio_input_text con le parole esatte dell'utente. "
-    "Poi rispondi alla richiesta: la trascrizione è solo metadato interno."
+    "Listen to the attached audio and follow the agent's instructions and tool permissions. "
+    "First call audio_input_text with the exact words spoken, in their original language. "
+    "Then answer the request in the user's language. The transcript is internal metadata."
 )
+
+ERROR_MESSAGES = {
+    "agent": ("L’assistente Google non è disponibile.", "The Google assistant is unavailable."),
+    "expired": ("La richiesta vocale è scaduta. Puoi ripeterla?", "The voice request expired. Please say it again."),
+    "interrupted": ("La richiesta è stata avviata, ma la risposta si è interrotta. Non ripeto il comando automaticamente.",
+                    "The request started, but the reply was interrupted. The command will not be repeated automatically."),
+    "timeout": ("La richiesta è stata avviata, ma non ho ricevuto tutta la risposta. Non ripeto il comando automaticamente.",
+                "The request started, but the full reply did not arrive. The command will not be repeated automatically."),
+    "unavailable": ("Non riesco a elaborare la richiesta vocale in questo momento. Puoi riprovare?",
+                    "I cannot process the voice request right now. Could you try again?"),
+}
+
+
+def error_message(key, language):
+    italian = (language or "").lower().replace("_", "-").split("-")[0] == "it"
+    return ERROR_MESSAGES[key][0 if italian else 1]
+
 
 @dataclass
 class AudioTurn:
@@ -134,7 +152,7 @@ class AudioChatsProxy(Proxy):
             text = part if isinstance(part, str) else getattr(part, "text", None)
             if isinstance(text, str) and TOKEN_PATTERN.fullmatch(text):
                 turn = self.store.history(text, self.conversation)
-                text_part = AUDIO_PROMPT if turn else "Richiesta vocale precedente: consulta la risposta già fornita."
+                text_part = AUDIO_PROMPT if turn else "Earlier voice request: use the reply already provided."
                 out.append(text_part if isinstance(part, str) else self.make_text(text_part))
                 if turn:
                     out.append(self.make_part(turn.wav()))

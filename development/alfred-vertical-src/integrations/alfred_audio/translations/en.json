@@ -1,12 +1,12 @@
 {
-  "title": "Alfred Direct Audio",
+  "title": "Deskview Direct Audio",
   "config": {
     "step": {
       "user": {
-        "title": "Alfred Direct Audio",
+        "title": "Deskview Direct Audio",
         "description": "Send original voice audio to the existing Gemini agent, with Google STT and local Whisper as ordered backups.",
         "data": {
-          "source_agent": "Existing Alfred Gemini agent",
+          "source_agent": "Your Gemini conversation agent",
           "google_stt": "Google STT backup",
           "whisper_stt": "Local Whisper backup"
         }

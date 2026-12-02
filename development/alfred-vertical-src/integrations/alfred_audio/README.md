@@ -1,15 +1,15 @@
-# Alfred direct audio
+# Deskview Direct Audio
 
 This optional Home Assistant integration forwards each completed voice utterance as
-inline WAV audio to the existing Alfred Gemini conversation agent. It skips a
+inline WAV audio to the Gemini conversation agent selected by the administrator. It skips a
 separate transcription request on the primary path. It uses the existing Gemini
 model, API client, prompt and guarded MCP tools. The same model reports its recognized input through a read-only metadata tool
 before answering or calling any house tool. This supplies the HA history and a
 per-turn event to the native display and automatic memory; it is not a separate
 STT request. Speech output remains the existing pipeline TTS. This is audio understanding per utterance, not the Gemini Live API.
 
-Routes are strictly ordered: original audio, existing Google AI STT plus Alfred,
-then existing local Whisper plus Alfred. Whisper is already hosted by HA; no
+Routes are strictly ordered: original audio, the selected Google AI STT and conversation agent,
+then the selected local Whisper and conversation agent. Whisper is already hosted by HA; no
 speech model is installed on the Lenovo. Only the input recognition has a local
 backup; the conversation model and configured voice still require their services.
 A failed or empty transcript advances to the next route. Cancellation never retries.
@@ -37,3 +37,7 @@ successful request. Version compatibility: Home Assistant Core2026.11.1.
 
 Run dependency-free logic tests with
 `python3 -m unittest discover -s integrations/tests -v`.
+
+## Languages and entity selection
+
+Choose your own conversation agent and both fallback engines from Home Assistant’s entity selectors. The input advertises Italian and English, including regional variants. Original-audio prompts preserve the spoken language. An unavailable route reports errors in the language of the request. The 0.2.1 routing tests cover regional fallbacks, distinct conversations, cancellation and retry suppression after a tool call.

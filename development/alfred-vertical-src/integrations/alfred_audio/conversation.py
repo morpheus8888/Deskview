@@ -12,7 +12,7 @@ from homeassistant.components.stt import SpeechResultState
 from homeassistant.helpers.intent import IntentResponse, IntentResponseErrorCode
 from . import DOMAIN
 from .transcript import InputTranscript, TRANSCRIPT_TOOL, publish
-from .routing import AudioClientProxy, TOKEN_PATTERN, replay, run_routes, RoutesExhausted, RetryBlocked, choose_language, external_tools_started
+from .routing import AudioClientProxy, TOKEN_PATTERN, replay, run_routes, RoutesExhausted, RetryBlocked, choose_language, external_tools_started, error_message
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -20,7 +20,7 @@ async def async_setup_entry(hass, entry, add_entities):
     add_entities([AudioAgent(hass, entry)])
 
 class AudioAgent(conversation.ConversationEntity):
-    _attr_name = "Alfred Direct Audio"
+    _attr_name = "Deskview Direct Audio"
     _attr_supported_features = conversation.ConversationEntityFeature.CONTROL
     # Buffer a complete answer so failed pre-tool attempts cannot speak twice.
     _attr_supports_streaming = False
@@ -37,14 +37,14 @@ class AudioAgent(conversation.ConversationEntity):
         source_id = self.entry.data["source_agent"]
         source = conversation.async_get_agent(self.hass, source_id)
         if source is None or not hasattr(source, "_genai_client"):
-            return self.error(user_input, chat_log, "L'assistente Google non è disponibile.")
+            return self.error(user_input, chat_log, "agent")
         source_input = replace(user_input, agent_id=source_id)
         if not TOKEN_PATTERN.fullmatch(user_input.text):
             return await source._async_handle_message(source_input, chat_log)
         try:
             turn = store.claim(user_input.text, chat_log.conversation_id)
         except ValueError:
-            return self.error(user_input, chat_log, "La richiesta vocale è scaduta. Puoi ripeterla?")
+            return self.error(user_input, chat_log, "expired")
         base = len(chat_log.content)
 
         def can_retry():
@@ -126,13 +126,13 @@ class AudioAgent(conversation.ConversationEntity):
             return await run_routes(routes, can_retry, runtime["observe"])
         except RetryBlocked:
             runtime["observe"](runtime["route"], "retry_blocked_after_tool")
-            return self.error(user_input, chat_log, "La richiesta è stata avviata, ma la risposta si è interrotta. Non ripeto il comando automaticamente.")
+            return self.error(user_input, chat_log, "interrupted")
         except (RoutesExhausted, TimeoutError):
             if not can_retry():
                 runtime["observe"](runtime["route"], "timeout_after_tool")
-                return self.error(user_input, chat_log, "La richiesta è stata avviata, ma non ho ricevuto tutta la risposta. Non ripeto il comando automaticamente.")
+                return self.error(user_input, chat_log, "timeout")
             runtime["observe"](runtime["route"], "unavailable")
-            return self.error(user_input, chat_log, "Non riesco a elaborare la richiesta vocale in questo momento. Puoi riprovare?")
+            return self.error(user_input, chat_log, "unavailable")
 
         finally:
             if chat_log.llm_api is not None:
@@ -141,5 +141,5 @@ class AudioAgent(conversation.ConversationEntity):
 
     def error(self, user_input, chat_log, message):
         response = IntentResponse(language=user_input.language)
-        response.async_set_error(IntentResponseErrorCode.UNKNOWN, message)
+        response.async_set_error(IntentResponseErrorCode.UNKNOWN, error_message(message, user_input.language))
         return conversation.ConversationResult(response, chat_log.conversation_id)

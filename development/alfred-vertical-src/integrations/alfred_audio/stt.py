@@ -5,7 +5,7 @@ import logging
 from homeassistant.components.stt import (AudioBitRates, AudioChannels, AudioCodecs,
     AudioFormats, AudioSampleRates, SpeechResult, SpeechResultState, SpeechToTextEntity)
 from . import DOMAIN
-from .routing import MAX_AUDIO_BYTES
+from .routing import INPUT_LANGUAGES, MAX_AUDIO_BYTES
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -13,14 +13,19 @@ async def async_setup_entry(hass, entry, add_entities):
     add_entities([AudioInput(hass, entry)])
 
 class AudioInput(SpeechToTextEntity):
-    _attr_name = "Alfred Direct Audio"
-    _attr_supported_languages = ["it", "it-IT"]
+    _attr_name = "Deskview Direct Audio"
     def __init__(self, hass, entry):
         self.hass, self.entry = hass, entry
         self._attr_unique_id = entry.entry_id + "_input"
 
     @property
-    def supported_languages(self): return ["it", "it-IT"]
+    def supported_languages(self):
+        # The input entity transports PCM. Recognition is delegated to the chosen engines.
+        languages = list(INPUT_LANGUAGES)
+        configured = self.hass.config.language
+        if configured and configured.split("-")[0] in ("it", "en") and configured not in languages:
+            languages.append(configured)
+        return languages
     @property
     def supported_formats(self): return [AudioFormats.WAV]
     @property

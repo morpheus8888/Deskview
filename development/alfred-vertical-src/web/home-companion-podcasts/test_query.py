@@ -400,7 +400,7 @@ class PodcastTests(unittest.TestCase):
         with patch.object(query, 'api', side_effect=lambda path: captured.append(path) or {'results': []}):
             query.candidates('scienza', '1533')
         self.assertIn('genreId=1533', captured[0])
-        self.assertIn('country=IT', captured[0])
+        self.assertIn('country=' + query.storefront(), captured[0])
         self.assertIn('term=scienza', captured[0])
 
     def test_bad_requests_fail_before_network(self):

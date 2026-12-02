@@ -102,7 +102,7 @@ impl Default for Preferences {
             podcast_index: true,
             gpodder: true,
             peertube: true,
-            language: "it".into(),
+            language: "all".into(),
             recent_limit: RECENT_LIMIT,
             custom: Vec::new(),
         }
@@ -112,7 +112,7 @@ impl Default for Preferences {
 impl Preferences {
     pub fn sanitize(&mut self) {
         if !matches!(self.language.as_str(), "it" | "en" | "all") {
-            self.language = "it".into();
+            self.language = "all".into();
         }
         if !matches!(self.recent_limit, 10 | RECENT_LIMIT | 40) {
             self.recent_limit = RECENT_LIMIT;

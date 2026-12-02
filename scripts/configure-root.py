@@ -3,33 +3,27 @@
 """Write a fresh device's configuration; no copied household entities or credentials."""
 from pathlib import Path
 import hashlib
-import ipaddress
 import json
 import os
+import re
 import sys
 import tomllib
-from urllib.parse import urlsplit
 
 
 def render(settings):
     q = lambda value: json.dumps(value, ensure_ascii=False)
-    host = urlsplit(settings['ha_url']).hostname
-    try:
-        allowed = [str(ipaddress.ip_address(host))]
-    except ValueError:
-        allowed = []
     mac_bytes = hashlib.sha256(settings['serial'].encode()).digest()[:6]
     mac = ':'.join(f'{x:02x}' for x in bytes([0x02]) + mac_bytes[1:])
     config = f'''version = 1
 [satellite]
 name = {q(settings['name'])}
 bind = "0.0.0.0:10700"
-allowed = {json.dumps(allowed)}
+allowed = []
 [character]
 dir = "/opt/home-companion/characters/alfred"
 language = {q(settings['language'])}
 [home_assistant]
-url = {q(settings['ha_url'])}
+url = ""
 [weather]
 entity = ""
 [lists]
@@ -89,14 +83,15 @@ def configure(root, session, payload):
     private(etc / 'camera-url', settings['frigate_url'] + '\n')
     brain = (payload / 'app/packaging/brain.toml.in').read_text()
     for marker, value in {'@LANG_SET@': '', '@URL_SET@': '',
-                           '@LANGUAGE@': settings['language'], '@HA_URL@': settings['ha_url']}.items():
+                           '@LANGUAGE@': settings['language'], '@HA_URL@': ''}.items():
         brain = brain.replace(marker, value)
     tomllib.loads(brain)
     private(etc / 'brain.toml', brain)
     # No diagnostic photographs or cloud credentials are enabled on new devices.
     prefs = root / 'var/lib/home-companion'
     prefs.mkdir(parents=True, exist_ok=True)
-    (prefs / 'settings.toml').write_text('motion_mode = 0\nmotion_sensitivity = 50\n')
+    private(prefs / 'settings.toml', 'ha_url = ' + json.dumps(settings['ha_url']) +
+            '\nmotion_mode = 0\nmotion_sensitivity = 50\n')
     cfg = root / 'etc/thinksmart-installer.json'
     private(cfg, json.dumps({'name': settings['name'], 'hostname': settings['hostname'],
                             'ha_url': settings['ha_url'], 'player_mac': mac}, indent=2))
@@ -115,6 +110,15 @@ WantedBy=multi-user.target
 '''
     (root / 'etc/systemd/system').mkdir(parents=True, exist_ok=True)
     (root / 'etc/systemd/system/thinksmart-proxy.service').write_text(unit)
+    # A display language and a geographic catalog are independent. Use the
+    # installation's existing country choice, also when the UI language changes.
+    country = settings.get('country', '').upper()
+    if re.fullmatch('[A-Z]{2}', country):
+        dropin = root / 'etc/systemd/system/home-companion.service.d'
+        dropin.mkdir(exist_ok=True)
+        (dropin / '25-region.conf').write_text(
+            f'[Service]\nEnvironment=DESKVIEW_REGION={country}\n')
+
 
 
 if __name__ == '__main__':

@@ -235,7 +235,7 @@ def main() -> None:
         metavar="IPV4_OR_INTERFACE",
         help=(
             "Bind the API and mDNS to an IPv4 address or Linux interface "
-            "(e.g. 10.5.1.5 or enp3s0). Interface names use their primary IPv4 "
+            "(e.g. 192.0.2.5 or enp3s0). Interface names use their primary IPv4 "
             "at startup. Default: all IPv4 interfaces."
         ),
     )

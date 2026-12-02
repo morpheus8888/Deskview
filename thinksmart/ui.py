@@ -9,16 +9,21 @@ import shutil
 import sys
 import textwrap
 
+LANGUAGE_PROFILES = json.loads((Path(__file__).parent / 'languages.json').read_text())
 _language = 'it'
-_catalog = json.loads((Path(__file__).parent / 'locales/en.json').read_text())
-_replacements = sorted(_catalog.items(), key=lambda pair: len(pair[0]), reverse=True)
+_catalog = {}
+_replacements = []
 
 
 def set_language(language):
-    global _language
-    if language not in ('it', 'en'):
-        raise ValueError('Language must be it or en')
+    global _language, _catalog, _replacements
+    if language not in LANGUAGE_PROFILES:
+        raise ValueError('Unsupported language: ' + language)
+    catalog = {} if language == 'it' else json.loads(
+        (Path(__file__).parent / 'locales' / (language + '.json')).read_text())
     _language = language
+    _catalog = catalog
+    _replacements = sorted(catalog.items(), key=lambda pair: len(pair[0]), reverse=True)
 
 
 def get_language():
@@ -54,18 +59,23 @@ def choose_language(requested=None):
     if requested:
         set_language(requested)
         return
+    locale = os.environ.get('LC_ALL') or os.environ.get('LC_MESSAGES') or os.environ.get('LANG', '')
+    base = locale.lower().split('.')[0].replace('-', '_').split('_')[0]
+    default = base if base in LANGUAGE_PROFILES else 'en'
     if not sys.stdin.isatty():
+        set_language(default)
         return
-    builtins.print('\nLingua / Language\n  1. Italiano\n  2. English')
+    codes = list(LANGUAGE_PROFILES)
+    builtins.print('\nLingua / Language')
+    for index, code in enumerate(codes, 1):
+        builtins.print(f"  {index}. {LANGUAGE_PROFILES[code]['name']}")
     while True:
-        answer = builtins.input('Scelta / Choice [1]: ').strip().lower()
-        if answer in ('', '1', 'it', 'italiano'):
-            set_language('it')
-            return
-        if answer in ('2', 'en', 'english'):
-            set_language('en')
-            return
-        builtins.print('Scegli 1 oppure 2 / Choose 1 or 2')
+        answer = builtins.input(f'Scelta / Choice [{codes.index(default) + 1}]: ').strip().casefold()
+        for index, code in enumerate(codes, 1):
+            if (not answer and code == default) or answer in (str(index), code, LANGUAGE_PROFILES[code]['name'].casefold()):
+                set_language(code)
+                return
+        builtins.print(' / '.join(codes))
 
 
 def stage(number, title, body=''):
@@ -88,7 +98,7 @@ def stage(number, title, body=''):
 
 
 def confirmation_word(action):
-    return {'convert': ('CONVERTI', 'CONVERT'), 'restore': ('RIPRISTINA', 'RESTORE')}[action][0 if _language == 'it' else 1]
+    return LANGUAGE_PROFILES[_language]['confirm_' + action]
 
 
 ANDROID_GUIDE = '''1. Alimenta il Lenovo con il suo alimentatore e lascialo avviare in Android.
@@ -105,14 +115,14 @@ EDL_GUIDE = '''1. Lascia il cavo USB-A → USB-C collegato e scollega l’alimen
 5. Lo schermo deve rimanere nero: in modalità EDL è normale. Il programma controlla automaticamente la presenza USB Qualcomm.
 Se non viene rilevato, controlla che il cavo trasmetta dati e ripeti la sequenza. Non devi digitare comandi USB.'''
 
-CONFIG_GUIDE = '''Scegli lingua di Alfred, Wi-Fi, nome del dispositivo e indirizzo Home Assistant. Puoi configurare Frigate anche dopo il primo avvio.
-Il programma preparerà Debian e vi aggiungerà il nostro Alfred modificato, i driver e i servizi. Sul Lenovo verrà scritta un’unica immagine completa, senza una seconda installazione manuale.
-La lingua dell’installer e quella di Alfred possono essere diverse.'''
+CONFIG_GUIDE = '''Scegli lingua di Deskview, Wi-Fi, nome del dispositivo e indirizzo Home Assistant. Puoi configurare Frigate anche dopo il primo avvio.
+Il programma preparerà Debian e vi aggiungerà Deskview, i driver e i servizi. Sul Lenovo verrà scritta un’unica immagine completa, senza una seconda installazione manuale.
+La lingua dell’installer e quella di Deskview possono essere diverse.'''
 
 BACKUP_GUIDE = '''Il programma legge tutta la memoria Android e salva il backup sul PC. Controlla dimensione, identità, checksum e riletture indipendenti.
 Lascia alimentazione e USB collegati. Questa fase non scrive sul Lenovo e può richiedere alcuni minuti.'''
 
-IMAGE_GUIDE = '''Preparo Debian e aggiungo Alfred modificato, interfaccia verticale, audio, camera e sensori. Scarico automaticamente i componenti necessari.
+IMAGE_GUIDE = '''Preparo Debian e installo Deskview, interfaccia verticale, audio, camera e sensori. Scarico automaticamente i componenti necessari.
 Il Lenovo resta in attesa in EDL e non è ancora stato modificato. I dettagli sono nel registro privato build.log. Se la preparazione fallisce, il programma si ferma prima del flash.'''
 
 CONFIRM_GUIDE = '''L’immagine è pronta. Leggi l’elenco delle operazioni e conferma con il numero di serie visualizzato.
@@ -122,4 +132,4 @@ FLASH_GUIDE = '''Scrivo calibrazione, partizioni, sistema completo e avvio nell�
 Mantieni collegati alimentazione e USB fino al messaggio di completamento. In caso di errore la procedura si interrompe e il backup resta disponibile.'''
 
 FIRST_BOOT_GUIDE = '''Il Lenovo si riavvia automaticamente e prova a collegarsi al Wi-Fi scelto. Il programma attende e controlla i servizi.
-Quando compare Alfred, apri Home Assistant e completa il collegamento tramite QR. Mantieni il Lenovo alimentato. Puoi scollegare il cavo USB dopo il messaggio che conferma la conclusione del flash.'''
+Quando compare Deskview, apri Home Assistant e completa il collegamento tramite QR. Mantieni il Lenovo alimentato. Puoi scollegare il cavo USB dopo il messaggio che conferma la conclusione del flash.'''

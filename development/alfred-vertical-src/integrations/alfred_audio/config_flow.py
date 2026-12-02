@@ -21,9 +21,9 @@ class AudioConfigFlow(ConfigFlow, domain=DOMAIN):
             else:
                 await self.async_set_unique_id("alfred_direct_audio")
                 self._abort_if_unique_id_configured()
-                return self.async_create_entry(title="Alfred Direct Audio", data=user_input)
+                return self.async_create_entry(title="Deskview Direct Audio", data=user_input)
         return self.async_show_form(step_id="user", data_schema=probatio.Schema({
-            probatio.Required("source_agent", default="conversation.alfred"): EntitySelector(EntitySelectorConfig(domain="conversation")),
-            probatio.Required("google_stt", default="stt.google_ai_stt"): EntitySelector(EntitySelectorConfig(domain="stt")),
-            probatio.Required("whisper_stt", default="stt.faster_whisper"): EntitySelector(EntitySelectorConfig(domain="stt")),
+            probatio.Required("source_agent"): EntitySelector(EntitySelectorConfig(domain="conversation")),
+            probatio.Required("google_stt"): EntitySelector(EntitySelectorConfig(domain="stt")),
+            probatio.Required("whisper_stt"): EntitySelector(EntitySelectorConfig(domain="stt")),
         }), errors=errors)

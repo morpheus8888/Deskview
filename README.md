@@ -6,11 +6,15 @@ Deskview turns a Lenovo ThinkSmart View into a portrait touchscreen for Home Ass
 |:---:|:---:|:---:|
 | <img src="docs/images/en/cards.png" width="216" alt="Portrait Home showing a reminder above the compact music player"> | <img src="docs/images/en/music.png" width="216" alt="Native music library with radio tuning dial and station presets"> | <img src="docs/images/en/ha-done.png" width="216" alt="Home Assistant setup checks for listening, voice, AI and calendars"> |
 
-English screens rendered on the Lenovo with sample data. The radio needs a linked player. The Home camera preview uses the device’s GPU.
+The screenshots use the native English interface with sample data. The Home and connection checks were rendered on the Lenovo. The radio shows the 0.2.1 interface. The radio needs a linked player. The Home camera preview uses the device’s GPU.
 
-**[Download the guided Linux installer](https://github.com/morpheus8888/Deskview/releases/download/v0.2.0/thinksmart-installer_0.2.0_amd64.deb)** · [Installation and recovery](#install-and-restore) · [Hardware test record](docs/verifica.md) · [Upstream projects and credits](CREDITS.md)
+**[Download the guided Linux installer](https://github.com/morpheus8888/Deskview/releases/download/v0.2.1/thinksmart-installer_0.2.1_amd64.deb)** · [Installation and recovery](#install-and-restore) · [Hardware test record](docs/verifica.md) · [Upstream projects and credits](CREDITS.md)
 
 ## What Deskview can do
+
+### Portrait Home and touch controls
+
+Deskview keeps the clock, agenda, Talk button and Home controls visible above the embedded Home Assistant dashboard. The dashboard occupies its own touch area. A swipe from the top opens Control Center over either view, with volume, brightness, connectivity, microphone and alert controls. Conversation replies, reminders and ringing timers can take priority while the dashboard is open. The layout also handles native dialogs, long replies, portrait and landscape AirPlay senders, and touch wake.
 
 ### Connect Home Assistant, Music Assistant and Squeezelite
 
@@ -51,7 +55,15 @@ Music Assistant must already be running with a compatible player provider. Spoti
 |:---:|:---:|:---:|
 | <img src="docs/images/en/timers.png" width="192" alt="Two timers with pause controls and two scheduled alarms"> | <img src="docs/images/en/control.png" width="192" alt="Control Center with microphone, AirPlay, quiet mode and brightness controls"> | <img src="docs/images/en/motion.png" width="192" alt="Motion settings with people-only wake and sensitivity"> |
 
+| Linked calendars | Voice guide |
+|:---:|:---:|
+| <img src="docs/images/en/calendars.png" width="192" alt="Work and family calendars with individual selection and permission status"> | <img src="docs/images/en/voice-guide.png" width="192" alt="Recognized English voice phrases for music, radio, podcasts and timers"> |
+
 ### Podcasts and video
+
+| Personal RSS feeds | A show and its episodes |
+|:---:|:---:|
+| <img src="docs/images/en/podcast-sources.png" width="192" alt="Podcast Settings with two user-selected feeds"> | <img src="docs/images/en/episodes.png" width="192" alt="An episode with its runtime and video playback action"> |
 
 - **Discovery and personal sources.** Choose catalogs in Settings, including Apple Podcasts, Podcast Index, gPodder and PeerTube search. Add your own RSS feed or OPML collection. Browse genres, search by title, open show artwork and descriptions, and save favorites.
 - **Latest releases.** See dated episodes from saved shows, with a configurable count and 24 by default. Persistent catalog data keeps previously verified results available through temporary outages.
@@ -63,17 +75,18 @@ Music Assistant must already be running with a compatible player provider. Spoti
 - **Frigate viewer.** Display a remote camera or Birdseye restream. Set a compatible RTSP URL on the device or use phone-assisted setup. Connection diagnostics distinguish an invalid address, an unreachable stream and a decoding failure. This is separate from sharing the Lenovo’s own camera.
 - **Motion and people-only wake.** Use camera motion or local person detection to wake the display. Adjust sensitivity and idle time. Control brightness manually or from the ambient-light sensor, dim the display, wake it by touch or suspend it. Full-screen players manage idle behaviour during playback.
 - **Wi-Fi.** Scan, select a network and enter its password from the touchscreen. NetworkManager stores the profile. A failed switch triggers an attempt to restore the previous connection.
+- **Device drivers and audio.** The Himax board port includes the camera driver and device tree, hardware-assisted video, amplifier/audio profiles and board-specific Wi-Fi and video stability patches. Audio buffering lets announcements and music share the onboard speaker. The mechanical camera cover and physical mic switch take priority over touchscreen and remote commands.
 - **Diagnostics and recovery.** Initial connection progress is neutral. The More screen distinguishes failed checks from incomplete setup, offers a retry and points to the relevant Settings page when needed. Maintainers can use the separate bounded kernel recorder to distinguish a system reboot from an application restart. [Feature and diagnostic guide](docs/funzioni.md#screen-network-and-diagnostics)
 
 ## Install and restore
 
-1. On a **Debian or Ubuntu AMD64 PC**, open the downloaded package, choose **Install**, then open **ThinkSmart Installer** from Applications. The 0.2.0 package uses that launcher name. Select English or Italian.
+1. On a **Debian or Ubuntu AMD64 PC**, open the downloaded package, choose **Install**, then open **Deskview Installer** from Applications. Select English or Italian.
 2. Connect a **Lenovo ThinkSmart View CD-18781Y running stock Android** to its own power supply and the PC with a USB data cable. Enable and authorize USB debugging. Start with **Check Android compatibility**. The installer requires a positively identified **Himax panel**.
 3. For conversion, have Internet access, administrator privileges and **at least 31 GiB free** on the working volume. Enter your own network, time zone and local HTTP Home Assistant address. Frigate is optional. Follow the on-screen instructions to enter EDL mode.
 4. The installer verifies a full Android backup, prepares Debian and asks you to type the unit’s serial-specific confirmation **before replacing Android and its data**. Link your Home Assistant account after the first boot.
 5. Keep a private copy of the complete session in <code>/var/lib/thinksmart-installer/sessions/</code>, including its maintenance keys. The Android backup is 7,818,182,656 bytes. **Restore Android** requires the matching unit, its verified backup and a separate confirmation.
 
-**Release status.** Version 0.2.0 is a testing release. The application was checked on a converted Lenovo in English and Italian. Full conversion, cold boot using the public ramdisk and physical Android restore on a second stock unit remain unverified. Only the Linux host and Himax hardware path are supported here. [Release files and checksums](https://github.com/morpheus8888/Deskview/releases/tag/v0.2.0) · [Test record](docs/verifica.md)
+**Release status.** Version 0.2.1 is a testing release. The application was checked on a converted Lenovo in English and Italian. Full conversion, cold boot using the public ramdisk and physical Android restore on a second stock unit remain unverified. Only the Linux host and Himax hardware path are supported here. [Release files and checksums](https://github.com/morpheus8888/Deskview/releases/tag/v0.2.1) · [Test record](docs/verifica.md)
 
 ## Build and attribution
 

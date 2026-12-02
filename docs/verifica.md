@@ -1,5 +1,13 @@
 # Hardware and release verification
 
+## Version 0.2.1 · 2 December 2026
+
+On the converted Lenovo, separate English and Italian image configurations selected independent servers, regions (Canada and Switzerland), and camera setups. The rebuilt application loaded each language and used a replacement server address after its saved preference changed. The service user's Vosk recognizer opened both models and grammars (13,795 English phrases and 18,823 Italian phrases). This verifies loading, not physical pronunciation accuracy.
+
+The final isolated run passed three image/discovery tests, two gateway entity-language tests, 20 Direct Audio routing tests, three radio tests and 57 podcast tests. The native Home rendered at 800 × 1280. Free space was 3,852,320,768 bytes before and after the final run. The installed service remained active with zero automatic restarts. These tests used synthetic accounts and media responses. They do not establish end-to-end availability of a live Gemini, Music Assistant or Home Assistant service in another household.
+
+On the PC the Rust suites passed 365 tests, with one EGL test skipped. The earlier evidence below remains applicable to the board inputs. [Portability review and installation inputs](portability.md)
+
 ## Version 0.2.0 · 2 December 2026
 
 The ARM64 application read two configurations generated in separate directories on a converted CD-18781Y. They used unrelated device identities, DNS names, ports and receiver MACs. One selected English and disabled Frigate. The other selected Italian and supplied a camera stream with a custom RTSP path. Both passed the application’s configuration check. The initial dashboard path was the server root. Music Assistant discovery accepted a complete receiver identity and rejected partial matches.

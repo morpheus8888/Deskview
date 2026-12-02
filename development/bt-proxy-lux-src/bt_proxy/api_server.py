@@ -174,13 +174,14 @@ class APIConnection:
         self._send_message(proto.MSG_DEVICE_INFO_RESPONSE, resp)
 
     async def _handle_list_entities(self, _data: bytes) -> None:
-        self._send_message(proto.MSG_LIST_ENTITIES_SENSOR_RESPONSE, proto.encode_ambient_sensor_info())
-        self._send_message(proto.MSG_LIST_ENTITIES_BINARY_SENSOR_RESPONSE, proto.encode_motion_sensor_info())
+        language = entities.display_language()
+        self._send_message(proto.MSG_LIST_ENTITIES_SENSOR_RESPONSE, proto.encode_ambient_sensor_info(language))
+        self._send_message(proto.MSG_LIST_ENTITIES_BINARY_SENSOR_RESPONSE, proto.encode_motion_sensor_info(language))
         for entity in entities.ENTITIES:
-            self._send_message(*entities.info(entity))
+            self._send_message(*entities.info(entity, language))
         self._send_message(43, proto.encode_field_string(1, "alfred_camera")
             + proto.encode_field_fixed32(2, entities.CAMERA_KEY)
-            + proto.encode_field_string(3, "Fotocamera Lenovo")
+            + proto.encode_field_string(3, "Fotocamera Lenovo" if language == "it" else "Lenovo camera")
             + proto.encode_field_string(6, "mdi:camera"))
         self._send_message(proto.MSG_LIST_ENTITIES_DONE_RESPONSE, b"")
 

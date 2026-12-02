@@ -103,7 +103,15 @@ def update_music(path, entity, entry, scope=None):
 
 
 def reconcile(config, auth, mac):
-    origin = tomllib.loads(config.read_text())['home_assistant']['url'].rstrip('/')
+    configured = tomllib.loads(config.read_text())['home_assistant'].get('url', '')
+    # Match the body's precedence: an explicit administrator override wins,
+    # otherwise the current address is the one saved on the touch screen.
+    if not configured:
+        try:
+            configured = tomllib.loads((auth.parent / 'settings.toml').read_text()).get('ha_url', '')
+        except FileNotFoundError:
+            pass
+    origin = configured.rstrip('/')
     try:
         tokens = json.loads(auth.read_text())
     except FileNotFoundError:

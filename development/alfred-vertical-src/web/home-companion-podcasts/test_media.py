@@ -160,7 +160,7 @@ class VideoFeedTests(unittest.TestCase):
             return (b'\x00\x00\x00\x14ftypisom' if 'river' in url else b'<html>unavailable</html>'), None
         with tempfile.TemporaryDirectory() as directory, patch.object(query, 'CATALOG', Path(directory)):
             first = []
-            with patch.object(query, 'VIDEO_STARTERS', {}), patch.object(query, 'candidates', return_value=rows), patch.object(query, 'peertube_candidates', return_value=[]), patch.object(query, 'read', side_effect=rss), patch.object(query, 'media_prefix', side_effect=sample):
+            with patch.object(query, 'candidates', return_value=rows), patch.object(query, 'peertube_candidates', return_value=[]), patch.object(query, 'read', side_effect=rss), patch.object(query, 'media_prefix', side_effect=sample):
                 query.discover_video({'video': True, 'language': 'it'}, first.append)
             self.assertEqual([row['name'] for row in first[-1]['rows']], ['River Cinema'])
             repeated = []
@@ -183,7 +183,7 @@ class VideoFeedTests(unittest.TestCase):
             en_url: self.feed(video).replace(b'>it<', b'>en-GB<'),
         }
         with tempfile.TemporaryDirectory() as directory, patch.object(query, 'CATALOG', Path(directory)):
-            with patch.object(query, 'VIDEO_STARTERS', {}), patch.object(query, 'candidates', return_value=[en]) as provider, \
+            with patch.object(query, 'candidates', return_value=[en]) as provider, \
                     patch.object(query, 'peertube_candidates', return_value=[dict(channel=endpoint)]), \
                     patch.object(query, 'read', side_effect=replies.__getitem__), \
                     patch.object(query, 'media_prefix', return_value=(b'1234ftypisom', 200000)):
@@ -208,7 +208,7 @@ class VideoFeedTests(unittest.TestCase):
                             f'<enclosure type="video/mp4" url="{url}/movie.mp4"/>')
             feeds[url] = self.feed(content)
         with tempfile.TemporaryDirectory() as directory, patch.object(query, 'CATALOG', Path(directory)), \
-                patch.object(query, 'VIDEO_STARTERS', {}), patch.object(query, 'candidates', return_value=rows), \
+                patch.object(query, 'candidates', return_value=rows), \
                 patch.object(query, 'peertube_candidates', return_value=[]), patch.object(query, 'read', side_effect=feeds.__getitem__), \
                 patch.object(query, 'media_prefix', return_value=(b'1234ftypisom', 200000)):
             pages = []
@@ -224,7 +224,7 @@ class VideoFeedTests(unittest.TestCase):
         request = {'video': True, 'language': 'it'}
         now = query.time.time()
         with tempfile.TemporaryDirectory() as directory, patch.object(query, 'CATALOG', Path(directory)), \
-                patch.object(query, 'VIDEO_STARTERS', {}), patch.object(query, 'candidates', return_value=rows) as apple, \
+                patch.object(query, 'candidates', return_value=rows) as apple, \
                 patch.object(query, 'peertube_candidates', side_effect=OSError('directory unavailable')), \
                 patch.object(query, 'media_prefix', return_value=(b'1234ftypisom', 200000)):
             def rss(url):
@@ -341,7 +341,7 @@ class VideoFeedTests(unittest.TestCase):
                 .replace(b'<channel>', b'<channel><title>Radio</title>'),
         }
         with tempfile.TemporaryDirectory() as directory, patch.object(query, 'CATALOG', Path(directory)):
-            with patch.object(query, 'VIDEO_STARTERS', {}), patch.object(query, 'candidates', return_value=[]), \
+            with patch.object(query, 'candidates', return_value=[]), \
                     patch.object(query, 'peertube_candidates', return_value=[]), \
                     patch.object(query, 'read', side_effect=replies.__getitem__), \
                     patch.object(query, 'media_prefix', return_value=(b'1234ftypisom', 200000)):

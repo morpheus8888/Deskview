@@ -73,6 +73,14 @@ class TranscriptTests(unittest.TestCase):
         self.assertTrue(r.external_tools_started([metadata, action], "audio_input_text"))
 
 class LanguageTests(unittest.TestCase):
+    def test_english_and_italian_inputs_and_recovery(self):
+        for language in ("it-CH", "en-CA", "en-GB"):
+            self.assertIn(language, r.INPUT_LANGUAGES)
+            self.assertEqual(r.choose_language(language, ["en", "it"]), language[:2])
+        for key in r.ERROR_MESSAGES:
+            self.assertNotEqual(r.error_message(key, "it-CH"), r.error_message(key, "en-CA"))
+            self.assertEqual(r.error_message(key, "en-GB"), r.error_message(key, None))
+
     def test_regional_and_base_italian_reach_both_backup_engines(self):
         self.assertEqual(r.choose_language("it-IT", ["en", "it"]), "it")
         self.assertEqual(r.choose_language("it", ["en-US", "it-IT"]), "it-IT")

@@ -1,6 +1,6 @@
 {
   "domain": "alfred_audio",
-  "name": "Alfred Direct Audio",
+  "name": "Deskview Direct Audio",
   "version": "0.2.0",
   "config_flow": true,
   "dependencies": [

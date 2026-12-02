@@ -816,6 +816,7 @@ development/alfred-vertical-src/integrations/alfred_audio/strings.json
 development/alfred-vertical-src/integrations/alfred_audio/stt.py
 development/alfred-vertical-src/integrations/alfred_audio/transcript.py
 development/alfred-vertical-src/integrations/alfred_audio/translations/en.json
+development/alfred-vertical-src/integrations/alfred_audio/translations/it.json
 development/alfred-vertical-src/integrations/tests/test_audio_routing.py
 development/alfred-vertical-src/locales/README.md
 development/alfred-vertical-src/locales/en.toml
@@ -999,6 +1000,7 @@ development/bt-proxy-lux-src/bt_proxy/proto.py
 development/bt-proxy-lux-src/pyproject.toml
 development/bt-proxy-lux-src/tests/test_ambient.py
 development/bt-proxy-lux-src/tests/test_entities.py
+development/bt-proxy-lux-src/tests/test_entity_language.py
 development/bt-proxy-lux-src/tests/test_motion.py
 development/bt-proxy-lux-src/tests/test_network_bind.py
 development/bt-proxy-lux-src/tests/test_passive_ibeacon.py
@@ -1160,13 +1162,17 @@ docs/funzioni.md
 docs/images/calendari.png
 docs/images/dnd.png
 docs/images/en/altro.png
+docs/images/en/calendars.png
 docs/images/en/cards.png
 docs/images/en/control.png
+docs/images/en/episodes.png
 docs/images/en/ha-done.png
 docs/images/en/motion.png
 docs/images/en/music.png
+docs/images/en/podcast-sources.png
 docs/images/en/settings.png
 docs/images/en/timers.png
+docs/images/en/voice-guide.png
 docs/images/frigate.png
 docs/images/home.png
 docs/images/installer.png
@@ -1175,6 +1181,7 @@ docs/images/musica.png
 docs/images/podcast.png
 docs/images/radio.png
 docs/images/voce.png
+docs/portability.md
 docs/sviluppo.md
 docs/third-party-runtime.md
 docs/verifica.md
@@ -1192,6 +1199,7 @@ scripts/thinksmart-discovery.service
 tests/test_bundle.py
 tests/test_installer.py
 tests/test_portable_setup.py
+tests/test_regions.py
 tests/test_ui.py
 thinksmart/__init__.py
 thinksmart/android.py
@@ -1201,6 +1209,7 @@ thinksmart/common.py
 thinksmart/edl.py
 thinksmart/gpt.py
 thinksmart/image.py
+thinksmart/languages.json
 thinksmart/locales/en.json
 thinksmart/public_inputs.py
 thinksmart/stock-gpt.layout

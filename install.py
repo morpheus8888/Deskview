@@ -172,7 +172,7 @@ def settings(serial):
         require(not Path(value).is_absolute() and '..' not in Path(value).parts and p.is_file(), 'Fuso orario non valido')
         return value
     def language(value):
-        require(value in ('it', 'en'), 'Scegli it oppure en')
+        require(value in ui.LANGUAGE_PROFILES, ui.tr('Scegli') + ' ' + '/'.join(ui.LANGUAGE_PROFILES))
         return value
     def name(value):
         require(1 <= len(value) <= 48 and not any(ord(c) < 32 for c in value), 'Nome non valido')
@@ -185,15 +185,28 @@ def settings(serial):
     suffix = hashlib.sha256(serial.encode()).hexdigest()[:6]
     result = {'serial': serial, 'hostname': 'thinksmart-' + suffix,
               'name': ask('Nome del dispositivo', 'ThinkSmart', name),
-              'language': ask('Lingua di Alfred (it/en)', ui.get_language(), language),
+              'language': ask(ui.tr('Lingua di Deskview') + ' (' + '/'.join(ui.LANGUAGE_PROFILES) + ')', ui.get_language(), language),
               'country': ask('Paese Wi-Fi', territory[1].upper() if territory else None, country),
               'timezone': ask('Fuso orario', local_zone, zone),
               'ssid': ask('Nome rete Wi-Fi', validator=nonempty),
               'psk': ask('Password Wi-Fi', validator=password, secret=True)}
     print('Home Assistant: usa l’indirizzo HTTP della rete locale. Il client nativo attuale non supporta HTTPS.')
     result['ha_url'] = ask('Link Home Assistant', validator=ha_url)
-    result['frigate_url'] = ask('Link Frigate o RTSP (Invio per disattivare)',
-                                validator=lambda url: frigate_url(url) if url else '')
+    def stream_url(value):
+        require(urllib.parse.urlsplit(value).scheme in ('rtsp', 'rtsps'), 'Inserisci un URL RTSP completo')
+        return frigate_url(value)
+
+    def camera_input(value):
+        if value:
+            frigate_url(value)
+        return value
+
+    camera = ask('Link Frigate o RTSP (Invio per disattivare)', validator=camera_input)
+    camera_base = urllib.parse.urlsplit(camera).scheme in ('http', 'https')
+    result['frigate_url'] = frigate_url(camera) if camera else ''
+    if camera_base:
+        print('Il server Frigate può pubblicare più stream. Scegli il percorso e la porta RTSP configurati sul tuo server.')
+        result['frigate_url'] = ask('URL RTSP dello stream', result['frigate_url'], stream_url)
     if not result['frigate_url']:
         return result
     parsed = urllib.parse.urlsplit(result['frigate_url'])
@@ -345,7 +358,7 @@ def install(private):
     ui.stage(4, 'Backup Android completo', ui.BACKUP_GUIDE)
     print('Creo e controllo il backup completo di Android. Nessuna scrittura sul Lenovo…', flush=True)
     edl.backup(table)
-    ui.stage(5, 'Preparazione Debian + Alfred modificato', ui.IMAGE_GUIDE)
+    ui.stage(5, 'Preparazione di Debian e Deskview', ui.IMAGE_GUIDE)
     print('Backup completo verificato. Preparo il sistema mentre il Lenovo resta in attesa.', flush=True)
     image = build(session, config, transformed(table).by_name('system').size)
     verify_payload()
@@ -387,7 +400,7 @@ def demo():
         (2, 'Configurazione del nuovo dispositivo', ui.CONFIG_GUIDE),
         (3, 'Modalità USB di installazione (EDL)', ui.EDL_GUIDE),
         (4, 'Backup Android completo', ui.BACKUP_GUIDE),
-        (5, 'Preparazione Debian + Alfred modificato', ui.IMAGE_GUIDE),
+        (5, 'Preparazione di Debian e Deskview', ui.IMAGE_GUIDE),
         (6, 'Riepilogo e conferma', ui.CONFIRM_GUIDE),
         (7, 'Installazione e verifica delle scritture', ui.FLASH_GUIDE),
         (8, 'Primo avvio e collegamento Home Assistant', ui.FIRST_BOOT_GUIDE),
@@ -398,12 +411,12 @@ def demo():
 
 def main():
     language_parser = argparse.ArgumentParser(add_help=False)
-    language_parser.add_argument('--lang', choices=('it', 'en'))
+    language_parser.add_argument('--lang', choices=tuple(ui.LANGUAGE_PROFILES))
     initial, _ = language_parser.parse_known_args()
     if initial.lang:
         ui.set_language(initial.lang)
-    parser = argparse.ArgumentParser(description=ui.tr('ThinkSmart Installer — da Android al nostro ambiente'))
-    parser.add_argument('--lang', choices=('it', 'en'), help='Lingua installer / Installer language')
+    parser = argparse.ArgumentParser(description=ui.tr('Deskview Installer — da Android a Deskview'))
+    parser.add_argument('--lang', choices=tuple(ui.LANGUAGE_PROFILES), help='Lingua installer / Installer language')
     parser.add_argument('--action', choices=('1', '2', '3'), help=argparse.SUPPRESS)
     parser.add_argument('--demo', action='store_true', help=ui.tr('dimostrazione senza hardware o modifiche'))
     parser.add_argument('--check-bundle', action='store_true', help=ui.tr('verifica tutti i checksum locali'))
@@ -411,7 +424,7 @@ def main():
     parser.add_argument('--private-dir', type=Path, default=ROOT / 'private', help=ui.tr('cartella privata di lavoro e backup'))
     args = parser.parse_args()
     ui.choose_language(args.lang)
-    print(f'ThinkSmart Installer {__version__}\n')
+    print(f'Deskview Installer {__version__}\n')
     if args.demo:
         demo()
         return

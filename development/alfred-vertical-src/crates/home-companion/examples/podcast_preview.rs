@@ -23,6 +23,8 @@ fn main() {
     let args: Vec<String> = std::env::args().collect();
     let mut preview_catalog:Option<View>=None;
     let state = args.get(1).map(String::as_str).unwrap_or("podcasts");
+    let english_gallery = matches!(state, "calendar-choose-en" | "podcast-rss-en" | "youtube-podcast-episodes-en");
+    let state = if english_gallery { state.trim_end_matches("-en") } else { state };
     let output = args.get(2).expect("output PNG path");
     // Snapshots allocate a fresh buffer: mark the whole scene dirty for every image.
     let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
@@ -34,7 +36,7 @@ fn main() {
     let (tx, _rx) = std::sync::mpsc::channel();
     let options = UiOptions {
         locales: locale::repo_locales(),
-        language: if state == "help-en" { "en" } else { "it" }.into(),
+        language: if english_gallery || state == "help-en" { "en" } else { "it" }.into(),
         sample_weather: false,
         demo: Demo::parse("music"),
         screen: ScreenOptions {
@@ -58,7 +60,7 @@ fn main() {
         Screen::on_page_changed(&app, |_| {});
         Screen::set_page(&app, "music");
         Screen::set_catalog(&app, &View {
-            italian: true, category: 1, page: "1".into(),
+            italian: !english_gallery, category: 1, page: "1".into(),
             podcast_title: "A Walk Through Utrecht".into(), podcast_external: true, youtube_video:true, youtube_video_available:true,
             rows: vec![Item {
                 uri: "ytmusic_free--film-73://podcast_episode/PL_example_272|abc_def-365".into(),
@@ -107,7 +109,7 @@ fn main() {
             ("Fog Atlas", "https://atlas.example/recordings.xml"),
         ];
         Screen::set_catalog(&app, &View {
-            italian: true,
+            italian: !english_gallery,
             podcast_local_available: true,
             podcast_preferences: home_companion::ha::podcast::Preferences {
                 custom: vec![home_companion::ha::podcast::CustomCatalog {
@@ -265,10 +267,10 @@ fn main() {
         Screen::set_page(&app,if state=="settings-connections" {"settings"} else if state=="frigate-settings" {"frigate-settings"} else if state=="diagnostics-frigate" {"frigate"} else {"altro"});
     } else if state == "calendar-choose" || state == "calendar-empty" {
         Screen::on_page_changed(&app, |_| {});Screen::set_page(&app,"calendars");
-        let l=locale::load(&locale::repo_locales(),"it").unwrap();
+        let l=locale::load(&locale::repo_locales(),if english_gallery {"en"} else {"it"}).unwrap();
         let mut view=home_companion::ui::calendars::View {title:l.text("calendar_title").into(),account:"Account: Example user".into(),intro:l.text("calendar_intro").into(),status:l.text(if state=="calendar-empty" {"calendar_empty"} else {"calendar_hint"}).into(),refresh:l.text("calendar_refresh").into(),save:l.text("calendar_save").into(),ready:true,..Default::default()};
         if state!="calendar-empty" {
-            view.rows=vec![home_companion::ui::calendars::Row {id:"calendar.work_42".into(),name:"Lavoro".into(),detail:"calendar.work_42".into(),selected:true,available:true,..Default::default()},home_companion::ui::calendars::Row {id:"calendar.family_8".into(),name:"Famiglia e appuntamenti condivisi".into(),detail:"calendar.family_8".into(),available:true,..Default::default()},home_companion::ui::calendars::Row {id:"calendar.external_17".into(),name:"Calendario esterno".into(),detail:l.text("calendar_unavailable").into(),..Default::default()}];
+            view.rows=vec![home_companion::ui::calendars::Row {id:"calendar.work_42".into(),name:(if english_gallery {"Work"} else {"Lavoro"}).into(),detail:"calendar.work_42".into(),selected:true,available:true,..Default::default()},home_companion::ui::calendars::Row {id:"calendar.family_8".into(),name:(if english_gallery {"Family and shared events"} else {"Famiglia e appuntamenti condivisi"}).into(),detail:"calendar.family_8".into(),available:true,..Default::default()},home_companion::ui::calendars::Row {id:"calendar.external_17".into(),name:(if english_gallery {"External calendar"} else {"Calendario esterno"}).into(),detail:l.text("calendar_unavailable").into(),..Default::default()}];
         }
         Screen::set_calendar_settings(&app,&view);
     } else if state == "calendar-ok" || state == "calendar-error" {
@@ -467,6 +469,7 @@ fn main() {
         return;
     }
     shot(Path::new(output));
+    if english_gallery { return; }
     if state == "podcast-video" {
         let actions = Rc::new(std::cell::RefCell::new(Vec::<String>::new()));
         let record = actions.clone();

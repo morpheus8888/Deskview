@@ -5,6 +5,7 @@
 Invoked only by the music worker. No login, local service or additional package.
 """
 import json
+import os
 import random
 import re
 import socket
@@ -26,7 +27,9 @@ def query_parameters(mode, offset, tag=''):
              order={1: 'random', 2: 'clickcount', 3: 'clicktrend', 4: 'clickcount', 5: 'clickcount', 6: 'name'}[mode],
              reverse='false' if mode == 6 else 'true')
     if mode == 4:
-        q['countrycode'] = 'IT'
+        region = os.environ.get('DESKVIEW_REGION', '').upper()
+        if re.fullmatch('[A-Z]{2}', region):
+            q['countrycode'] = region
     if mode == 5:
         q['tag'] = tag
     return q

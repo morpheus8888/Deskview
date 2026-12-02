@@ -94,11 +94,14 @@ impl Settings {
         self.save("radio_appearance", value.into())
     }
 
-    pub fn podcast_preferences(&self) -> crate::ha::podcast::Preferences {
+    pub fn podcast_preferences(&self, ui_language: &str) -> crate::ha::podcast::Preferences {
         let mut preferences = self.table()
             .and_then(|mut table| table.remove("podcast_discovery"))
             .and_then(|value| value.try_into().ok())
-            .unwrap_or_else(crate::ha::podcast::Preferences::default);
+            .unwrap_or_else(|| crate::ha::podcast::Preferences {
+                language: ui_language.into(),
+                ..Default::default()
+            });
         preferences.sanitize();
         preferences
     }
@@ -447,10 +450,11 @@ mod tests {
         for (profile, language, saved, expected) in [("coast", "en", 20, 24), ("peaks", "it", 40, 40)] {
             let dir = root.join(profile);
             let settings = Settings::in_dir(&dir);
-            assert_eq!(settings.podcast_preferences().recent_limit, 24);
+            assert_eq!(settings.podcast_preferences(language).recent_limit, 24);
+            assert_eq!(settings.podcast_preferences(language).language, language);
             let preferences = Preferences { language: language.into(), recent_limit: saved, ..Default::default() };
             settings.save_podcast_preferences(&preferences).unwrap();
-            let reopened = Settings::in_dir(&dir).podcast_preferences();
+            let reopened = Settings::in_dir(&dir).podcast_preferences("en");
             assert_eq!(reopened, Preferences { recent_limit: expected, ..preferences });
         }
         std::fs::remove_dir_all(root).unwrap();

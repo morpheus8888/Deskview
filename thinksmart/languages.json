@@ -1,0 +1,16 @@
+{
+  "it": {
+    "name": "Italiano",
+    "confirm_convert": "CONVERTI",
+    "confirm_restore": "RIPRISTINA",
+    "model": "vosk-model-small-it-0.22",
+    "sha256": "9ec65e75861d1c6c2e457cccd932705340dcdf233f5b239f00733b4de0bf3267"
+  },
+  "en": {
+    "name": "English",
+    "confirm_convert": "CONVERT",
+    "confirm_restore": "RESTORE",
+    "model": "vosk-model-small-en-us-0.15",
+    "sha256": "30f26242c4eb449f948e42cb302dd7a686cb29a3423a8367f99ff41780942498"
+  }
+}

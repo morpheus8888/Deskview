@@ -25,6 +25,9 @@ in_chroot python3 -m venv --system-site-packages /opt/bt-proxy/venv
 in_chroot /opt/bt-proxy/venv/bin/pip install --no-deps --no-build-isolation /opt/bt-proxy
 cp -a "$INSTALLER_SESSION/models/." "$R/opt/home-companion/reflex/"
 cp -a "$INSTALLER_SESSION/vision-models/." "$R/opt/thinksmart-vision/models/"
+# Model preparation takes place inside a private (umask 077) PC session.
+# These copies are public model data and must be readable by the service users.
+chmod -R u=rwX,go=rX "$R/opt/home-companion/reflex" "$R/opt/thinksmart-vision/models"
 install -m 0644 "$payload/helpers/requirements-vision.txt" "$R/opt/thinksmart-vision/requirements.txt"
 in_chroot python3 -m venv /opt/thinksmart-vision/venv
 in_chroot /opt/thinksmart-vision/venv/bin/pip install --only-binary=:all: --no-cache-dir -r /opt/thinksmart-vision/requirements.txt

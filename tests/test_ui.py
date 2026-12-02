@@ -32,7 +32,7 @@ class BilingualUITests(unittest.TestCase):
         for phase in range(1, 9):
             self.assertIn(f'[{phase}/8]', text)
         for phrase in ('USB debugging', 'power supply', 'Volume +', '5-10 seconds',
-                       'Preparing Debian + modified Alfred', 'QR linking', 'firmware exposes Android Settings'):
+                       'Preparing Debian and Deskview', 'QR linking', 'firmware exposes Android Settings'):
             self.assertIn(phrase, text)
         for phrase in ('Modalità', 'Collegamento Android', 'Scegli lingua', 'Il programma', 'Preparo Debian'):
             self.assertNotIn(phrase, text)
@@ -42,7 +42,7 @@ class BilingualUITests(unittest.TestCase):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             cli.demo()
-        self.assertIn('Preparazione Debian + Alfred modificato', out.getvalue())
+        self.assertIn('Preparazione di Debian e Deskview', out.getvalue())
         self.assertIn('Numero build sette volte', ' '.join(out.getvalue().split()))
         self.assertNotIn('\x1b[', out.getvalue())
 

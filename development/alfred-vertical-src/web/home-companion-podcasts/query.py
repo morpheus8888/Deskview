@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # SPDX-FileCopyrightText: 2026 Andrea Mattera
-"""Bounded Italian podcast discovery and RSS episodes; Python's existing TLS stack.
+"""Bounded podcast discovery and RSS episodes; Python's existing TLS stack.
 
-Apple's Italian charts are a starting selection, not a complete census. Search
+Apple's regional charts are a starting selection, not a complete census. Search
 queries reach the wider directory (200 candidates per query). Feed language,
 not storefront country, determines whether a show belongs in this catalog.
 """
@@ -139,7 +139,16 @@ def api(path):
     return cached(url, 3600, lambda: json.loads(read(url)))
 
 
-def candidates(text, genre, country='IT'):
+def storefront(language=''):
+    region = os.environ.get('DESKVIEW_REGION', '').upper()
+    if re.fullmatch('[A-Z]{2}', region):
+        return region
+    parts = str(language).replace('_', '-').split('-')
+    return next((part.upper() for part in parts[1:] if re.fullmatch('[A-Za-z]{2}', part)), 'US')
+
+
+def candidates(text, genre, country=None):
+    country = country or storefront()
     if text:
         query = dict(term=text, country=country, media='podcast', entity='podcast', limit=200)
         if genre:
@@ -526,7 +535,7 @@ def fetch(request):
     if feed:
         if not re.fullmatch(r'\d{1,16}', feed):
             raise ValueError('invalid show')
-        rows = api('lookup?' + urllib.parse.urlencode(dict(id=feed, country='IT'))).get('results', [])
+        rows = api('lookup?' + urllib.parse.urlencode(dict(id=feed, country=storefront(request.get('language', ''))))).get('results', [])
         row = next((r for r in rows if str(r.get('collectionId')) == feed and r.get('feedUrl')), None)
         if row is None:
             raise ValueError('missing feed')
@@ -703,7 +712,7 @@ def directory_entry(uid):
         entry = stored(CATALOG / name, {}).get(uid)
         if entry and entry.get('feedUrl'):
             return entry
-    response = api('lookup?' + urllib.parse.urlencode(dict(id=uid, country='IT')))
+    response = api('lookup?' + urllib.parse.urlencode(dict(id=uid, country=storefront())))
     return next((row for row in response.get('results', [])
                  if str(row.get('collectionId')) == uid and row.get('feedUrl')), {})
 
@@ -833,7 +842,7 @@ def catalogue_jobs(preferences, text):
 
 def catalogue_scope(preferences, video=False):
     keys = ['apple', 'podcast_index', 'gpodder', 'peertube'] if video else ['apple', 'podcast_index', 'gpodder', 'language']
-    choices = [preferences.get(key) for key in keys]
+    choices = [storefront(), *(preferences.get(key) for key in keys)]
     choices.extend((catalog['format'], catalog['url']) for catalog in custom_catalogues(preferences))
     return hashlib.sha256(json.dumps(choices).encode()).hexdigest()
 
@@ -907,8 +916,8 @@ def prune_catalogue_shelves(pattern):
 
 def stream_configured_catalogue(request, emit, offset, genre, text):
     preferences = request['preferences']
-    language = preferences.get('language', 'it')
-    country = 'US' if language == 'en' else 'IT'
+    language = preferences.get('language') or language_tag(request.get('language', 'en')).split('-')[0]
+    country = storefront(request.get('language', ''))
     scope = f'catalogues-{catalogue_scope(preferences)}-{genre}'
     general = not genre and not text
     old_path = snapshot_path(scope, text, '')
@@ -1269,15 +1278,6 @@ VIDEO_REFRESH_SECONDS = 900
 VIDEO_PAGE_CANDIDATES = 50
 VIDEO_CATALOGUE_LIMIT = 160
 VIDEO_CHECK_CACHE_LIMIT = 1024
-# Public publisher examples also pass the same language and media checks. The
-# search providers still run independently for every language, including these.
-VIDEO_STARTERS = {
-    'it': ('https://video.linux.it/feeds/podcast/videos.xml?videoChannelId=161',
-           'https://peertube.uno/feeds/podcast/videos.xml?videoChannelId=19169'),
-    'en': ('https://nutritionfacts.org/videos/feed/podcast/',
-           'https://beersmith.com/tv/category/podcast/feed/'),
-    'de': ('https://www.ndr.de/podcast/videopodcast102.xml',),
-}
 
 
 def language_tag(value):
@@ -1586,7 +1586,9 @@ def discover_video(request, emit):
     try:
         if lookup:
             region = next((part.upper() for part in tag.split('-')[1:] if len(part) == 2 and part.isalpha()), '')
-            country = region or VIDEO_STOREFRONTS.get(language, 'US')
+            country = os.environ.get('DESKVIEW_REGION') or region or VIDEO_STOREFRONTS.get(language, 'US')
+            if not re.fullmatch('[A-Z]{2}', country):
+                country = storefront(tag)
             terms = VIDEO_SEARCH_TERMS.get(language, ('video podcast', 'videopodcast'))
             if preferences is None or preferences.get('peertube'):
                 if not text and preferences is not None:
@@ -1613,8 +1615,6 @@ def discover_video(request, emit):
             work.extend((i, row) for i, row in enumerate(active_rows()))
             if preferences is not None:
                 work.extend((-2, row) for row in recent_cached_video_feeds(preferences, key, cutoff))
-            if not text and preferences is None:
-                work.extend((-1, {'feedUrl': url}) for url in VIDEO_STARTERS.get(language, ()))
         while pending or pending_manual or work:
             if time.monotonic() >= deadline:
                 break
@@ -1775,7 +1775,7 @@ def newest_episodes(rows, now, limit=RECENT_LIMIT):
 def refresh_recent_feed(uid, indexed):
     url = uid[4:] if uid.startswith('rss:') else indexed.get('feedUrl')
     if not url:
-        response = api('lookup?' + urllib.parse.urlencode(dict(id=uid, country='IT')))
+        response = api('lookup?' + urllib.parse.urlencode(dict(id=uid, country=storefront())))
         url = next((row['feedUrl'] for row in response.get('results', [])
                     if str(row.get('collectionId')) == uid and row.get('feedUrl')), '')
     if not url:

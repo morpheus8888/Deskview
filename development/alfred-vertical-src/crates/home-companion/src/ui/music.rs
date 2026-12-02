@@ -225,7 +225,7 @@ impl Catalog {
         self.generation += 1;
         self.library = super::podcast_library::Library::load(state);
         let settings = crate::settings::Settings::in_dir(state);
-        self.view.podcast_preferences = settings.podcast_preferences();
+        self.view.podcast_preferences = settings.podcast_preferences(&self.language);
         self.view.youtube_video = settings.youtube_podcast_video();
         self.view.youtube_video_available = crate::podcast_video::youtube_available();
         self.view.podcast_catalog_status.clear();
@@ -374,6 +374,9 @@ impl Catalog {
     pub fn set_locale(&mut self, language: &str) {
         if self.language != language {
             self.language = language.into();
+            if let Some(settings) = &self.podcast_settings {
+                self.view.podcast_preferences = settings.podcast_preferences(language);
+            }
             self.view.italian = language == "it";
             self.loaded = false;
             self.view.busy = false;
@@ -1756,7 +1759,9 @@ mod tests {
         for (state, url, format, limit, language) in records {
             let mut catalog = Catalog::new(true, None);
             catalog.podcast_state(state);
-            assert_eq!(catalog.view.podcast_preferences, podcast::Preferences::default());
+            assert_eq!(catalog.view.podcast_preferences, podcast::Preferences {
+                language: "it".into(), ..Default::default()
+            });
             catalog.podcast_preference_action("podcast-catalog-toggle", 0);
             catalog.podcast_preference_action("podcast-catalog-toggle", 1);
             catalog.podcast_preference_action("podcast-language", if language == "en" { 1 } else { 2 });
@@ -1786,7 +1791,7 @@ mod tests {
             assert_eq!(restarted.view.status, "No active catalogues");
             assert!(!restarted.view.busy);
             restarted.podcast_preference_action("podcast-catalog-remove", 0);
-            assert!(crate::settings::Settings::in_dir(state).podcast_preferences().custom.is_empty());
+            assert!(crate::settings::Settings::in_dir(state).podcast_preferences("en").custom.is_empty());
         }
         std::fs::remove_dir_all(root).unwrap();
     }
